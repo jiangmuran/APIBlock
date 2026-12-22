@@ -156,26 +156,16 @@ public final class BlockListener implements Listener {
         sendBlockLinkCard(player, data, true);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
         ApiBlockData data = repository.getAt(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
         if (data == null) return;
 
+        // No owner-only break lock (prevents cheap bedrock griefing); honors claim plugins via ignoreCancelled=true.
+        destroyRegisteredBlock(data);
+
         Player player = event.getPlayer();
-        boolean isOwner = data.getOwnerUuid().equals(player.getUniqueId());
-        if (!isOwner && !player.hasPermission("apiblock.admin")) {
-            event.setCancelled(true);
-            player.sendMessage(ChatColor.RED + "只能由方块所有者 (" + data.getOwnerName() + ") 或管理员拆除该 APIBlock。");
-            return;
-        }
-
-        repository.removeById(data.getId());
-        rateLimiter.evictBlock(data.getId());
-        redstoneEngine.zeroAndDisconnectBlock(data);
-        visualManager.removeVisual(data.getId());
-        eventHub.publishDeleted(data.getId());
-
         // Drop the custom APIBlock item in Survival/Adventure preserving tier & remaining durability
         if (player.getGameMode() != GameMode.CREATIVE) {
             event.setDropItems(false);
@@ -324,14 +314,14 @@ public final class BlockListener implements Listener {
         }, 2L);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
-        protectExplosionList(event.blockList());
+        cleanupExplodedBlocks(event.blockList());
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
-        protectExplosionList(event.blockList());
+        cleanupExplodedBlocks(event.blockList());
     }
 
     @EventHandler
@@ -344,21 +334,31 @@ public final class BlockListener implements Listener {
         redstoneEngine.onChunkUnload(event.getChunk());
     }
 
-    private boolean containsApiBlock(List<Block> blocks) {
-        for (Block b : blocks) {
-            if (repository.getAt(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()) != null) {
-                return true;
-            }
-        }
-        return false;
+    private void destroyRegisteredBlock(ApiBlockData data) {
+        repository.removeById(data.getId());
+        rateLimiter.evictBlock(data.getId());
+        redstoneEngine.zeroAndDisconnectBlock(data);
+        visualManager.removeVisual(data.getId());
+        eventHub.publishDeleted(data.getId());
     }
 
-    private void protectExplosionList(List<Block> blocks) {
+    /**
+     * Honors authentic vanilla blast resistance (zero fake bedrock immunity).
+     * If an explosion destroys an APIBlock, cleanly unregisters it and drops the custom item.
+     */
+    private void cleanupExplodedBlocks(List<Block> blocks) {
         Iterator<Block> it = blocks.iterator();
         while (it.hasNext()) {
             Block b = it.next();
-            if (repository.getAt(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()) != null) {
+            ApiBlockData data = repository.getAt(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+            if (data != null) {
+                destroyRegisteredBlock(data);
                 it.remove();
+                b.setType(org.bukkit.Material.AIR);
+                b.getWorld().dropItemNaturally(
+                        b.getLocation().add(0.5, 0.5, 0.5),
+                        itemFactory.createBlockItem(data.getMode(), data.getTier(), 1, data.getDurability())
+                );
             }
         }
     }

@@ -123,6 +123,7 @@ APIBlock ships with **two transport modes** out of the box—either standalone o
 | **Anti-X-Ray Protection** | `/scan` is hard-capped (`radius <= 3`) and masks buried ores & spawners (`hide-buried-ores: true`) as `MASKED_STONE`. The DDA Voxel Camera (`/snapshot`) halts at the first opaque block—strictly line-of-sight only. |
 | **Privacy-Respecting Radar** | Entity radar defaults to `<= 8` blocks, ignores Spectators and Invisible entities, and hides player names by default (`expose-player-names: false`). Adjacent containers report vanilla comparator fill ratios only. |
 | **Budgeted Chunk Loading** | Unlocked at Diamond+ with strict global (`max-global-chunks: 16`) and per-player (`2`) caps, automatic TTL expiry, and immediate emergency release if TPS drops. |
+| **Zero Bedrock-Lock Exploit** | No owner-only break lock or artificial explosion immunity. Blocks obey authentic vanilla hardness and blast resistance (so cheap Wood blocks cannot be abused as unbreakable walls) while natively honoring land-claim plugins (WorldGuard / GriefPrevention / Towny). Breaking a block immediately revokes its old API URL. |
 | **Multi-Tier Adaptive Rate Limiting** | Cloudflare edge rate limit + per-block (tier-based), per-player, and global token buckets + **TPS-aware dynamic throttling** (linearly scales down below 18.5 TPS and throttles to 15% below 16.0 TPS). |
 
 ---

@@ -763,12 +763,64 @@ const archFix = (svg) =>
     ''
   );
 
+// ============================================================================
+// 6. IN-GAME 3D ARCHITECTURAL BLOCK APPEARANCE SHOWCASE
+// ============================================================================
+function buildBlockAppearance() {
+  const tiers = [
+    { name: 'WOOD', sub: 'Timber + Dark Oak Trim', cube: { top: '#8c6239', left: '#6d4c2c', right: '#543a21', stroke: '#3f2814' }, trim: '#3f2a17', led: '#ef4444' },
+    { name: 'STONE', sub: 'Polished Andesite + Basalt', cube: { top: '#94a3b8', left: '#64748b', right: '#475569', stroke: '#334155' }, trim: '#334155', led: '#f97316' },
+    { name: 'IRON', sub: 'Brushed Iron + Blackstone', cube: { top: '#e2e8f0', left: '#cbd5e1', right: '#94a3b8', stroke: '#475569' }, trim: '#1f2430', led: '#ff3b30' },
+    { name: 'DIAMOND', sub: 'Diamond + Dark Prismarine', cube: { top: '#38bdf8', left: '#0ea5e9', right: '#0284c7', stroke: '#155e75' }, trim: '#134e4a', led: '#64d2ff' },
+    { name: 'NETHERITE', sub: 'Lodestone + Crying Obsidian', cube: { top: '#57534e', left: '#44403c', right: '#292524', stroke: '#7e22ce' }, trim: '#3b0764', led: '#c084fc' },
+    { name: 'ETERNAL', sub: 'Gilded Blackstone + Gold Trim', cube: { top: '#272038', left: '#1a1529', right: '#110d1c', stroke: '#eab308' }, trim: '#ca8a04', led: '#f0abfc' },
+  ];
+
+  const blocks = tiers
+    .map((t, i) => {
+      const cx = 112 + i * 194;
+      const cy = 192;
+      const r = 56;
+      const dx = r * 0.866;
+      const dy = r * 0.5;
+      // 3-axis chassis trim lines across faces
+      return `<g>
+        <rect x="${cx - 86}" y="92" width="172" height="218" rx="14" fill="rgba(24,24,27,0.72)" stroke="rgba(255,255,255,0.08)"/>
+        <rect x="${cx - 46}" y="106" width="92" height="20" rx="10" fill="rgba(10,12,18,0.85)" stroke="rgba(255,255,255,0.12)"/>
+        <text x="${cx}" y="120" text-anchor="middle" fill="#e4e4e7" font-family="${MONO}" font-size="9.5" font-weight="700">${t.name} 100%</text>
+        ${drawIsoBlock(cx, cy, r, t.cube, t.led, false)}
+        <!-- 3-Axis Beveled Trim Band Overlay -->
+        <line x1="${cx - dx}" y1="${cy - dy + r * 0.5}" x2="${cx}" y2="${cy + r * 0.5}" stroke="${t.trim}" stroke-width="5.5" opacity="0.85"/>
+        <line x1="${cx + dx}" y1="${cy - dy + r * 0.5}" x2="${cx}" y2="${cy + r * 0.5}" stroke="${t.trim}" stroke-width="5.5" opacity="0.85"/>
+        <line x1="${cx - dx * 0.5}" y1="${cy - dy * 1.5}" x2="${cx + dx * 0.5}" y2="${cy - dy * 0.5}" stroke="${t.trim}" stroke-width="4.5" opacity="0.85"/>
+        <line x1="${cx + dx * 0.5}" y1="${cy - dy * 1.5}" x2="${cx - dx * 0.5}" y2="${cy - dy * 0.5}" stroke="${t.trim}" stroke-width="4.5" opacity="0.85"/>
+        <polygon points="${cx},${cy - r * 0.72} ${cx + dx * 0.28},${cy - dy} ${cx},${cy - r * 0.28} ${cx - dx * 0.28},${cy - dy}" fill="${t.led}" filter="url(#glowSoft)"/>
+        <text x="${cx}" y="274" text-anchor="middle" fill="#f5f5f7" font-family="${MONO}" font-size="12.5" font-weight="700">${t.name}</text>
+        <text x="${cx}" y="294" text-anchor="middle" fill="#94a3b8" font-family="${SANS}" font-size="10.5">${esc(t.sub)}</text>
+      </g>`;
+    })
+    .join('\n');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="336" viewBox="0 0 1200 336">
+  ${commonDefs()}
+  <rect width="1200" height="336" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="336" rx="16" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="334" rx="15" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1.5"/>
+
+  <text x="28" y="42" fill="#f8fafc" font-family="${SANS}" font-size="21" font-weight="800">In-Game 3D Architectural Block Appearance (Zero Resource Pack)</text>
+  <text x="28" y="66" fill="#94a3b8" font-family="${SANS}" font-size="12.5">MC 1.19.4 - 26.x+ Non-Persistent BlockDisplay 3-Axis Chassis Trim + Dynamic 0-15 Face Emitter Cores + Close-Range HUD Badge</text>
+
+  ${blocks}
+</svg>`;
+}
+
 const outputs = {
   'hero-zh.svg': buildHero('zh'),
   'hero-en.svg': buildHero('en'),
   'architecture-zh.svg': archFix(buildArchitecture('zh')),
   'architecture-en.svg': archFix(buildArchitecture('en')),
   'webui-preview.svg': buildWebUiPreview(),
+  'block-appearance.svg': buildBlockAppearance(),
   'tiers-recipes-zh.svg': buildTiersAndRecipes('zh'),
   'tiers-recipes-en.svg': buildTiersAndRecipes('en'),
   'use-cases-zh.svg': buildUseCases('zh'),

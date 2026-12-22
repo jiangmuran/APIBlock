@@ -25,9 +25,15 @@
 
 ---
 
-## Web Console & Voxel Camera Preview
+## Web Console & In-Game 3D Block Appearance
+
+The embedded Web Console features adaptive Light (Ceramic Studio) and Dark (Titanium Pro) themes, a drag-to-orbit 3D perspective block visualizer, live Voxel Raycast Camera, and interactive 3D Y-slice scanner (visit `/?demo=1` for an instant interactive preview).
 
 ![APIBlock Web Console Preview](docs/assets/webui-preview.svg)
+
+In-game on MC `1.19.4+` (including `26.x+`), zero resource packs or client mods are required: non-persistent `BlockDisplay` primitives render 3-axis tier-matched chassis trim bands, dynamic 0–15 glowing face emitter cores, and a close-range durability badge:
+
+![APIBlock In-Game 3D Appearance](docs/assets/block-appearance.svg)
 
 ---
 

@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="336" viewBox="0 0 1200 336">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0e17"/>
+      <stop offset="50%" stop-color="#0f1524"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <radialGradient id="redGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(255,77,66,0.34)"/>
+      <stop offset="100%" stop-color="rgba(255,77,66,0)"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(0,212,255,0.26)"/>
+      <stop offset="100%" stop-color="rgba(0,212,255,0)"/>
+    </radialGradient>
+    <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb923c"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    
+  </defs>
+  <rect width="1200" height="336" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="336" rx="16" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="334" rx="15" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1.5"/>
+
+  <text x="28" y="42" fill="#f8fafc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="21" font-weight="800">In-Game 3D Architectural Block Appearance (Zero Resource Pack)</text>
+  <text x="28" y="66" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="12.5">MC 1.19.4 - 26.x+ Non-Persistent BlockDisplay 3-Axis Chassis Trim + Dynamic 0-15 Face Emitter Cores + Close-Range HUD Badge</text>
+
+  <g>
+        <rect x="26" y="92" width="172" height="218" rx="14" fill="rgba(24,24,27,0.72)" stroke="rgba(255,255,255,0.08)"/>
+        <rect x="66" y="106" width="92" height="20" rx="10" fill="rgba(10,12,18,0.85)" stroke="rgba(255,255,255,0.12)"/>
+        <text x="112" y="120" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">WOOD 100%</text>
+        <g>
+    
+    <polygon points="112,136 160.496,164 112,192 63.504,164" fill="#8c6239" stroke="#3f2814" stroke-width="1.5"/>
+    <polygon points="63.504,164 112,192 112,248 63.504,220" fill="#6d4c2c" stroke="#3f2814" stroke-width="1.5"/>
+    <polygon points="160.496,164 112,192 112,248 160.496,220" fill="#543a21" stroke="#3f2814" stroke-width="1.5"/>
+    <polygon points="112,151.68 133.33824,164 112,176.32 90.66176,164" fill="#ef4444" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="77.08287999999999,187.52 98.42112,199.84 98.42112,224.48 77.08287999999999,212.16" fill="#ef4444" opacity="0.72"/>
+    <polygon points="125.57887999999998,199.84 146.91711999999998,187.52 146.91711999999998,212.16 125.57887999999998,224.48" fill="#ef4444" opacity="0.58"/>
+    <circle cx="112" cy="192" r="3.08" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <!-- 3-Axis Beveled Trim Band Overlay -->
+        <line x1="63.504" y1="192" x2="112" y2="220" stroke="#3f2a17" stroke-width="5.5" opacity="0.85"/>
+        <line x1="160.496" y1="192" x2="112" y2="220" stroke="#3f2a17" stroke-width="5.5" opacity="0.85"/>
+        <line x1="87.752" y1="150" x2="136.248" y2="178" stroke="#3f2a17" stroke-width="4.5" opacity="0.85"/>
+        <line x1="136.248" y1="150" x2="87.752" y2="178" stroke="#3f2a17" stroke-width="4.5" opacity="0.85"/>
+        <polygon points="112,151.68 125.57888,164 112,176.32 98.42112,164" fill="#ef4444" filter="url(#glowSoft)"/>
+        <text x="112" y="274" text-anchor="middle" fill="#f5f5f7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">WOOD</text>
+        <text x="112" y="294" text-anchor="middle" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">Timber + Dark Oak Trim</text>
+      </g>
+<g>
+        <rect x="220" y="92" width="172" height="218" rx="14" fill="rgba(24,24,27,0.72)" stroke="rgba(255,255,255,0.08)"/>
+        <rect x="260" y="106" width="92" height="20" rx="10" fill="rgba(10,12,18,0.85)" stroke="rgba(255,255,255,0.12)"/>
+        <text x="306" y="120" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">STONE 100%</text>
+        <g>
+    
+    <polygon points="306,136 354.496,164 306,192 257.504,164" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+    <polygon points="257.504,164 306,192 306,248 257.504,220" fill="#64748b" stroke="#334155" stroke-width="1.5"/>
+    <polygon points="354.496,164 306,192 306,248 354.496,220" fill="#475569" stroke="#334155" stroke-width="1.5"/>
+    <polygon points="306,151.68 327.33824,164 306,176.32 284.66176,164" fill="#f97316" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="271.08288,187.52 292.42112000000003,199.84 292.42112000000003,224.48 271.08288,212.16" fill="#f97316" opacity="0.72"/>
+    <polygon points="319.57887999999997,199.84 340.91712,187.52 340.91712,212.16 319.57887999999997,224.48" fill="#f97316" opacity="0.58"/>
+    <circle cx="306" cy="192" r="3.08" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <!-- 3-Axis Beveled Trim Band Overlay -->
+        <line x1="257.504" y1="192" x2="306" y2="220" stroke="#334155" stroke-width="5.5" opacity="0.85"/>
+        <line x1="354.496" y1="192" x2="306" y2="220" stroke="#334155" stroke-width="5.5" opacity="0.85"/>
+        <line x1="281.752" y1="150" x2="330.248" y2="178" stroke="#334155" stroke-width="4.5" opacity="0.85"/>
+        <line x1="330.248" y1="150" x2="281.752" y2="178" stroke="#334155" stroke-width="4.5" opacity="0.85"/>
+        <polygon points="306,151.68 319.57888,164 306,176.32 292.42112,164" fill="#f97316" filter="url(#glowSoft)"/>
+        <text x="306" y="274" text-anchor="middle" fill="#f5f5f7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">STONE</text>
+        <text x="306" y="294" text-anchor="middle" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">Polished Andesite + Basalt</text>
+      </g>
+<g>
+        <rect x="414" y="92" width="172" height="218" rx="14" fill="rgba(24,24,27,0.72)" stroke="rgba(255,255,255,0.08)"/>
+        <rect x="454" y="106" width="92" height="20" rx="10" fill="rgba(10,12,18,0.85)" stroke="rgba(255,255,255,0.12)"/>
+        <text x="500" y="120" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">IRON 100%</text>
+        <g>
+    
+    <polygon points="500,136 548.496,164 500,192 451.504,164" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+    <polygon points="451.504,164 500,192 500,248 451.504,220" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+    <polygon points="548.496,164 500,192 500,248 548.496,220" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+    <polygon points="500,151.68 521.33824,164 500,176.32 478.66176,164" fill="#ff3b30" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="465.08288,187.52 486.42112000000003,199.84 486.42112000000003,224.48 465.08288,212.16" fill="#ff3b30" opacity="0.72"/>
+    <polygon points="513.57888,199.84 534.9171200000001,187.52 534.9171200000001,212.16 513.57888,224.48" fill="#ff3b30" opacity="0.58"/>
+    <circle cx="500" cy="192" r="3.08" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <!-- 3-Axis Beveled Trim Band Overlay -->
+        <line x1="451.504" y1="192" x2="500" y2="220" stroke="#1f2430" stroke-width="5.5" opacity="0.85"/>
+        <line x1="548.496" y1="192" x2="500" y2="220" stroke="#1f2430" stroke-width="5.5" opacity="0.85"/>
+        <line x1="475.752" y1="150" x2="524.248" y2="178" stroke="#1f2430" stroke-width="4.5" opacity="0.85"/>
+        <line x1="524.248" y1="150" x2="475.752" y2="178" stroke="#1f2430" stroke-width="4.5" opacity="0.85"/>
+        <polygon points="500,151.68 513.57888,164 500,176.32 486.42112,164" fill="#ff3b30" filter="url(#glowSoft)"/>
+        <text x="500" y="274" text-anchor="middle" fill="#f5f5f7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">IRON</text>
+        <text x="500" y="294" text-anchor="middle" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">Brushed Iron + Blackstone</text>
+      </g>
+<g>
+        <rect x="608" y="92" width="172" height="218" rx="14" fill="rgba(24,24,27,0.72)" stroke="rgba(255,255,255,0.08)"/>
+        <rect x="648" y="106" width="92" height="20" rx="10" fill="rgba(10,12,18,0.85)" stroke="rgba(255,255,255,0.12)"/>
+        <text x="694" y="120" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">DIAMOND 100%</text>
+        <g>
+    
+    <polygon points="694,136 742.496,164 694,192 645.504,164" fill="#38bdf8" stroke="#155e75" stroke-width="1.5"/>
+    <polygon points="645.504,164 694,192 694,248 645.504,220" fill="#0ea5e9" stroke="#155e75" stroke-width="1.5"/>
+    <polygon points="742.496,164 694,192 694,248 742.496,220" fill="#0284c7" stroke="#155e75" stroke-width="1.5"/>
+    <polygon points="694,151.68 715.33824,164 694,176.32 672.66176,164" fill="#64d2ff" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="659.0828799999999,187.52 680.42112,199.84 680.42112,224.48 659.0828799999999,212.16" fill="#64d2ff" opacity="0.72"/>
+    <polygon points="707.57888,199.84 728.9171200000001,187.52 728.9171200000001,212.16 707.57888,224.48" fill="#64d2ff" opacity="0.58"/>
+    <circle cx="694" cy="192" r="3.08" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <!-- 3-Axis Beveled Trim Band Overlay -->
+        <line x1="645.504" y1="192" x2="694" y2="220" stroke="#134e4a" stroke-width="5.5" opacity="0.85"/>
+        <line x1="742.496" y1="192" x2="694" y2="220" stroke="#134e4a" stroke-width="5.5" opacity="0.85"/>
+        <line x1="669.752" y1="150" x2="718.248" y2="178" stroke="#134e4a" stroke-width="4.5" opacity="0.85"/>
+        <line x1="718.248" y1="150" x2="669.752" y2="178" stroke="#134e4a" stroke-width="4.5" opacity="0.85"/>
+        <polygon points="694,151.68 707.57888,164 694,176.32 680.42112,164" fill="#64d2ff" filter="url(#glowSoft)"/>
+        <text x="694" y="274" text-anchor="middle" fill="#f5f5f7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">DIAMOND</text>
+        <text x="694" y="294" text-anchor="middle" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">Diamond + Dark Prismarine</text>
+      </g>
+<g>
+        <rect x="802" y="92" width="172" height="218" rx="14" fill="rgba(24,24,27,0.72)" stroke="rgba(255,255,255,0.08)"/>
+        <rect x="842" y="106" width="92" height="20" rx="10" fill="rgba(10,12,18,0.85)" stroke="rgba(255,255,255,0.12)"/>
+        <text x="888" y="120" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">NETHERITE 100%</text>
+        <g>
+    
+    <polygon points="888,136 936.496,164 888,192 839.504,164" fill="#57534e" stroke="#7e22ce" stroke-width="1.5"/>
+    <polygon points="839.504,164 888,192 888,248 839.504,220" fill="#44403c" stroke="#7e22ce" stroke-width="1.5"/>
+    <polygon points="936.496,164 888,192 888,248 936.496,220" fill="#292524" stroke="#7e22ce" stroke-width="1.5"/>
+    <polygon points="888,151.68 909.33824,164 888,176.32 866.66176,164" fill="#c084fc" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="853.0828799999999,187.52 874.42112,199.84 874.42112,224.48 853.0828799999999,212.16" fill="#c084fc" opacity="0.72"/>
+    <polygon points="901.57888,199.84 922.9171200000001,187.52 922.9171200000001,212.16 901.57888,224.48" fill="#c084fc" opacity="0.58"/>
+    <circle cx="888" cy="192" r="3.08" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <!-- 3-Axis Beveled Trim Band Overlay -->
+        <line x1="839.504" y1="192" x2="888" y2="220" stroke="#3b0764" stroke-width="5.5" opacity="0.85"/>
+        <line x1="936.496" y1="192" x2="888" y2="220" stroke="#3b0764" stroke-width="5.5" opacity="0.85"/>
+        <line x1="863.752" y1="150" x2="912.248" y2="178" stroke="#3b0764" stroke-width="4.5" opacity="0.85"/>
+        <line x1="912.248" y1="150" x2="863.752" y2="178" stroke="#3b0764" stroke-width="4.5" opacity="0.85"/>
+        <polygon points="888,151.68 901.57888,164 888,176.32 874.42112,164" fill="#c084fc" filter="url(#glowSoft)"/>
+        <text x="888" y="274" text-anchor="middle" fill="#f5f5f7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">NETHERITE</text>
+        <text x="888" y="294" text-anchor="middle" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">Lodestone + Crying Obsidian</text>
+      </g>
+<g>
+        <rect x="996" y="92" width="172" height="218" rx="14" fill="rgba(24,24,27,0.72)" stroke="rgba(255,255,255,0.08)"/>
+        <rect x="1036" y="106" width="92" height="20" rx="10" fill="rgba(10,12,18,0.85)" stroke="rgba(255,255,255,0.12)"/>
+        <text x="1082" y="120" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">ETERNAL 100%</text>
+        <g>
+    
+    <polygon points="1082,136 1130.496,164 1082,192 1033.504,164" fill="#272038" stroke="#eab308" stroke-width="1.5"/>
+    <polygon points="1033.504,164 1082,192 1082,248 1033.504,220" fill="#1a1529" stroke="#eab308" stroke-width="1.5"/>
+    <polygon points="1130.496,164 1082,192 1082,248 1130.496,220" fill="#110d1c" stroke="#eab308" stroke-width="1.5"/>
+    <polygon points="1082,151.68 1103.33824,164 1082,176.32 1060.66176,164" fill="#f0abfc" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="1047.08288,187.52 1068.42112,199.84 1068.42112,224.48 1047.08288,212.16" fill="#f0abfc" opacity="0.72"/>
+    <polygon points="1095.57888,199.84 1116.91712,187.52 1116.91712,212.16 1095.57888,224.48" fill="#f0abfc" opacity="0.58"/>
+    <circle cx="1082" cy="192" r="3.08" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <!-- 3-Axis Beveled Trim Band Overlay -->
+        <line x1="1033.504" y1="192" x2="1082" y2="220" stroke="#ca8a04" stroke-width="5.5" opacity="0.85"/>
+        <line x1="1130.496" y1="192" x2="1082" y2="220" stroke="#ca8a04" stroke-width="5.5" opacity="0.85"/>
+        <line x1="1057.752" y1="150" x2="1106.248" y2="178" stroke="#ca8a04" stroke-width="4.5" opacity="0.85"/>
+        <line x1="1106.248" y1="150" x2="1057.752" y2="178" stroke="#ca8a04" stroke-width="4.5" opacity="0.85"/>
+        <polygon points="1082,151.68 1095.57888,164 1082,176.32 1068.42112,164" fill="#f0abfc" filter="url(#glowSoft)"/>
+        <text x="1082" y="274" text-anchor="middle" fill="#f5f5f7" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700">ETERNAL</text>
+        <text x="1082" y="294" text-anchor="middle" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">Gilded Blackstone + Gold Trim</text>
+      </g>
+</svg>

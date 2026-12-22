@@ -115,6 +115,15 @@ export interface SnapshotData {
   summary: Array<{ material: string; pixels: number }>;
 }
 
+export interface ScanData {
+  id: string;
+  radius: number;
+  oresMasked: boolean;
+  chunkLoaded: boolean;
+  palette: string[];
+  blocks: Array<[number, number, number, number]>;
+}
+
 export interface ServerMetrics {
   tps: number;
   totalBlocks: number;

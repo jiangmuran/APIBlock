@@ -101,13 +101,13 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
         String url = transportManager.buildAdminUrl(session.token);
         long ttlMin = Math.max(1, (session.expiresAt - System.currentTimeMillis()) / 60_000L);
 
-        sender.sendMessage(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
-        sender.sendMessage(ChatColor.LIGHT_PURPLE + "" + ChatColor.BOLD + "⚡ APIBlock 管理员总控面板链接");
+        sender.sendMessage(ChatColor.DARK_GRAY + "────────────────────────────────────────");
+        sender.sendMessage(ChatColor.LIGHT_PURPLE + "" + ChatColor.BOLD + "◆ APIBlock 管理员总控面板链接");
         sender.sendMessage(ChatColor.GRAY + "有效期: " + ChatColor.WHITE + ttlMin + " 分钟" + ChatColor.GRAY + " (可查看并管理全服所有方块)");
 
         if (sender instanceof Player) {
             Player p = (Player) sender;
-            TextComponent openBtn = new TextComponent("  [🛡 点击打开管理员控制台]  ");
+            TextComponent openBtn = new TextComponent("  [打开管理员控制台]  ");
             openBtn.setColor(ChatColor.LIGHT_PURPLE);
             openBtn.setBold(true);
             openBtn.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url));
@@ -115,7 +115,7 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
                     new ComponentBuilder("打开全服 APIBlock 管理与监控面板\n").color(ChatColor.GRAY)
                             .append(url).color(ChatColor.YELLOW).create()));
 
-            TextComponent copyBtn = new TextComponent("[📋 复制链接]");
+            TextComponent copyBtn = new TextComponent("[复制链接]");
             copyBtn.setColor(ChatColor.AQUA);
             copyBtn.setClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, url));
 
@@ -126,7 +126,7 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
         } else {
             sender.sendMessage(ChatColor.YELLOW + url);
         }
-        sender.sendMessage(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
+        sender.sendMessage(ChatColor.DARK_GRAY + "────────────────────────────────────────");
         return true;
     }
 
@@ -255,8 +255,8 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
     }
 
     private boolean handleStatus(CommandSender sender) {
-        sender.sendMessage(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
-        sender.sendMessage(ChatColor.AQUA + "" + ChatColor.BOLD + "APIBlock 运行状态");
+        sender.sendMessage(ChatColor.DARK_GRAY + "────────────────────────────────────────");
+        sender.sendMessage(ChatColor.AQUA + "" + ChatColor.BOLD + "◆ APIBlock 运行状态");
         sender.sendMessage(ChatColor.GRAY + "服务端版本: " + ChatColor.WHITE + plugin.getServerVersion()
                 + ChatColor.GRAY + " | 3D Display: " + (visualManager.isDisplayApiReady() ? ChatColor.GREEN + "已启用" : ChatColor.YELLOW + "粒子降级模式"));
         sender.sendMessage(ChatColor.GRAY + "当前 TPS: " + ChatColor.GREEN + String.format("%.1f", tpsTracker.getTps())
@@ -271,7 +271,7 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
                 ? ChatColor.DARK_GRAY + "未启用"
                 : (transportManager.isWorkerConnected() ? ChatColor.GREEN + "已连接" : ChatColor.YELLOW + "重连中...")));
         sender.sendMessage(ChatColor.GRAY + "主链接地址: " + ChatColor.WHITE + transportManager.getPrimaryBaseUrl());
-        sender.sendMessage(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
+        sender.sendMessage(ChatColor.DARK_GRAY + "────────────────────────────────────────");
         return true;
     }
 

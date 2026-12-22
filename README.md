@@ -25,9 +25,15 @@
 
 ---
 
-## Web 控制台与体素相机参考界面
+## Web 控制台与游戏内 3D 外观参考
+
+Web 控制台采用亮色（Ceramic Studio）与深色（Titanium Pro）双主题自适应设计，支持实时拖拽旋转的 3D 透视方块、体素射线相机与 3D 分层切片检视（可访问 `/?demo=1` 离线体验完整界面）。
 
 ![APIBlock Web Console Preview](docs/assets/webui-preview.svg)
+
+游戏内在 MC `1.19.4+`（含 `26.x+`）无需任何材质包与客户端 Mod，自动通过非持久化 `BlockDisplay` 渲染三轴工业金属/黑石结构边框、随 0–15 强度动态缩放发亮的六面核心指示垫与近距悬浮耐久标签：
+
+![APIBlock In-Game 3D Appearance](docs/assets/block-appearance.svg)
 
 ---
 

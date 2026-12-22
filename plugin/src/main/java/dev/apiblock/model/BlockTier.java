@@ -19,7 +19,7 @@ public enum BlockTier {
             false, false, false,
             false, 0, false,
             false, 0, 0, 0,
-            "STRIPPED_DARK_OAK_WOOD", "STRIPPED_OAK_WOOD",
+            "STRIPPED_DARK_OAK_WOOD", "STRIPPED_SPRUCE_WOOD",
             "任意木板", 2, 41100
     ),
     STONE(
@@ -29,7 +29,7 @@ public enum BlockTier {
             true, false, false,
             false, 0, false,
             false, 0, 0, 0,
-            "SMOOTH_STONE", "CHISELED_STONE_BRICKS",
+            "POLISHED_ANDESITE", "CHISELED_STONE_BRICKS",
             "圆石 / 石头", 2, 41200
     ),
     IRON(
@@ -49,7 +49,7 @@ public enum BlockTier {
             true, true, true,
             true, 2, true,
             true, 32, 22, 30,
-            "DIAMOND_BLOCK", "PRISMARINE_BRICKS",
+            "DIAMOND_BLOCK", "DARK_PRISMARINE",
             "钻石", 2, 41400
     ),
     NETHERITE(

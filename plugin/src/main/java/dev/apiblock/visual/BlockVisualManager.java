@@ -1,9 +1,11 @@
 package dev.apiblock.visual;
 
+import dev.apiblock.compat.MaterialCompat;
 import dev.apiblock.compat.ServerVersion;
 import dev.apiblock.model.ApiBlockData;
 import dev.apiblock.model.BlockFaceDir;
 import dev.apiblock.model.BlockMode;
+import dev.apiblock.model.BlockTier;
 import dev.apiblock.storage.BlockRepository;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -20,18 +22,18 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 /**
- * Manages the in-game appearance of APIBlocks across all versions (1.16.5 - 26.x+):
- *  - On MC 1.19.4+ (including 1.20.x, 1.21.x, 26.x+): spawns non-persistent 3D BlockDisplay
- *    glowing LED indicator strips on all 6 faces + a sleek floating TextDisplay badge, using
- *    reflection so the plugin compiles cleanly against Spigot 1.16.5 with zero NMS.
- *  - On MC 1.16.5 - 1.19.3 (or when display entities are disabled): gracefully falls back
- *    to lightweight color-coded redstone dust particles on active faces.
+ * High-craft in-game 3D appearance manager (1.16.5 - 26.x+, zero NMS, zero resource pack required):
+ *  - On MC 1.19.4+ (including 1.20.x, 1.21.x, 26.x+): renders a precision architectural tech cube:
+ *      * 3-axis beveled metallic/obsidian chassis trim bands wrapping the base block
+ *      * 6 flush recessed face LED emitter cores scaling smoothly in size, material, and brightness (0-15)
+ *      * Close-range translucent floating TextDisplay HUD badge showing Tier, Name & Durability
+ *    All entities are strictly non-persistent and cleaned up automatically on unload/break/shutdown.
+ *  - On MC 1.16.5 - 1.19.3: gracefully falls back to color-coded redstone dust particles.
  */
 public final class BlockVisualManager {
 
@@ -43,7 +45,6 @@ public final class BlockVisualManager {
     private volatile boolean showFloatingLabel;
     private volatile boolean particlesEnabled;
 
-    // Reflection handles for 1.19.4+ Display Entities
     private boolean displayApiReady = false;
     private EntityType blockDisplayType;
     private EntityType textDisplayType;
@@ -65,11 +66,10 @@ public final class BlockVisualManager {
     private Method setBackgroundColorMethod;
     private Method setSeeThroughMethod;
 
-    // Dust particle resolved safely across 1.16.5 (REDSTONE) and 1.20.5+/26.x (DUST)
     private Particle dustParticle;
 
-    // Tracked visual entities per blockId: 6 face BlockDisplays + optional TextDisplay
     private static final class VisualBundle {
+        final UUID[] trimBands = new UUID[3];
         final UUID[] faceDisplays = new UUID[6];
         UUID labelDisplay;
     }
@@ -152,16 +152,13 @@ public final class BlockVisualManager {
             setSeeThroughMethod = textDisplayClass.getMethod("setSeeThrough", boolean.class);
 
             displayApiReady = true;
-            logger.info("Enabled 3D Display Entity LED visuals (MC " + version.getShortDisplay() + ").");
+            logger.info("Enabled 3D architectural BlockDisplay chassis & LED visuals (MC " + version.getShortDisplay() + ").");
         } catch (Throwable t) {
             displayApiReady = false;
             logger.info("Display Entity visuals unavailable (" + t.getClass().getSimpleName() + "); using particle fallback.");
         }
     }
 
-    /**
-     * Must be called on the main server thread.
-     */
     public void ensureVisual(ApiBlockData data) {
         if (!isDisplayApiReady() || data == null) return;
         World world = Bukkit.getWorld(data.getWorld());
@@ -178,30 +175,52 @@ public final class BlockVisualManager {
         Location baseLoc = new Location(world, data.getX(), data.getY(), data.getZ());
 
         try {
+            // 1. Spawn 3-axis architectural chassis trim bands wrapping the block cleanly
+            Material trimMat = selectTrimMaterial(data.getTier());
+            float[][] bandSpecs = new float[][]{
+                    // {tx, ty, tz, sx, sy, sz}
+                    {-0.008f, 0.455f, -0.008f, 1.016f, 0.09f, 1.016f}, // horizontal equator band
+                    {0.455f, -0.008f, -0.008f, 0.09f, 1.016f, 1.016f}, // YZ vertical band
+                    {-0.008f, -0.008f, 0.455f, 1.016f, 1.016f, 0.09f}, // XY vertical band
+            };
+            int trimLight = data.getTier() == BlockTier.ETERNAL ? 12 : 5;
+            for (int i = 0; i < 3; i++) {
+                Entity band = world.spawnEntity(baseLoc, blockDisplayType);
+                band.setPersistent(false);
+                band.setInvulnerable(true);
+                band.addScoreboardTag("apiblock_visual");
+                setViewRangeMethod.invoke(band, 0.45f);
+                setBlockMethod.invoke(band, trimMat.createBlockData());
+                setBrightnessMethod.invoke(band, brightnessCtor.newInstance(trimLight, trimLight));
+                float[] s = bandSpecs[i];
+                setTransformationMethod.invoke(band, createTransformation(s[0], s[1], s[2], s[3], s[4], s[5]));
+                bundle.trimBands[i] = band.getUniqueId();
+            }
+
+            // 2. Spawn 6 flush dynamic face LED emitter cores
             for (BlockFaceDir dir : BlockFaceDir.ALL) {
                 Entity entity = world.spawnEntity(baseLoc, blockDisplayType);
                 entity.setPersistent(false);
                 entity.setInvulnerable(true);
                 entity.addScoreboardTag("apiblock_visual");
                 setViewRangeMethod.invoke(entity, 0.55f);
-                applyFaceDisplayState(entity, data.getMode(), dir, data.getFacePower(dir), data.isEnabled() && !data.isDepleted());
+                applyFaceDisplayState(entity, data, dir);
                 bundle.faceDisplays[dir.getIndex()] = entity.getUniqueId();
             }
 
+            // 3. Close-range minimal floating TextDisplay badge
             if (showFloatingLabel) {
-                Location labelLoc = baseLoc.clone().add(0.5, 1.24, 0.5);
+                Location labelLoc = baseLoc.clone().add(0.5, 1.22, 0.5);
                 Entity labelEntity = world.spawnEntity(labelLoc, textDisplayType);
                 labelEntity.setPersistent(false);
                 labelEntity.setInvulnerable(true);
                 labelEntity.addScoreboardTag("apiblock_visual");
                 setBillboardMethod.invoke(labelEntity, billboardCenter);
-                setViewRangeMethod.invoke(labelEntity, 0.25f);
+                setViewRangeMethod.invoke(labelEntity, 0.18f);
                 setSeeThroughMethod.invoke(labelEntity, false);
                 setBackgroundColorMethod.invoke(labelEntity, createTranslucentBgColor());
                 setTextMethod.invoke(labelEntity, formatLabelText(data));
-                // Compact sleek text scale (0.55x)
-                Object trans = createTransformation(0f, 0f, 0f, 0.55f, 0.55f, 0.55f);
-                setTransformationMethod.invoke(labelEntity, trans);
+                setTransformationMethod.invoke(labelEntity, createTransformation(0f, 0f, 0f, 0.52f, 0.52f, 0.52f));
                 bundle.labelDisplay = labelEntity.getUniqueId();
             }
 
@@ -211,9 +230,6 @@ public final class BlockVisualManager {
         }
     }
 
-    /**
-     * Must be called on the main server thread.
-     */
     public void updateVisual(ApiBlockData data) {
         if (!isDisplayApiReady() || data == null) return;
         VisualBundle bundle = bundles.get(data.getId());
@@ -226,7 +242,7 @@ public final class BlockVisualManager {
                 UUID uid = bundle.faceDisplays[dir.getIndex()];
                 Entity ent = uid != null ? Bukkit.getEntity(uid) : null;
                 if (ent != null && ent.isValid()) {
-                    applyFaceDisplayState(ent, data.getMode(), dir, data.getFacePower(dir), data.isEnabled() && !data.isDepleted());
+                    applyFaceDisplayState(ent, data, dir);
                 }
             }
             if (bundle.labelDisplay != null) {
@@ -239,12 +255,15 @@ public final class BlockVisualManager {
         }
     }
 
-    /**
-     * Must be called on the main server thread.
-     */
     public void removeVisual(String blockId) {
         VisualBundle bundle = bundles.remove(blockId);
         if (bundle == null) return;
+        for (UUID uid : bundle.trimBands) {
+            if (uid != null) {
+                Entity ent = Bukkit.getEntity(uid);
+                if (ent != null) ent.remove();
+            }
+        }
         for (UUID uid : bundle.faceDisplays) {
             if (uid != null) {
                 Entity ent = Bukkit.getEntity(uid);
@@ -264,14 +283,10 @@ public final class BlockVisualManager {
         }
     }
 
-    /**
-     * Periodic subtle particle feedback (runs every 10 ticks on main thread).
-     * Provides crisp visual feedback on 1.16.5-1.19.3 and soft glow particles on newer versions.
-     */
     public void tickParticles() {
         if (!particlesEnabled || dustParticle == null) return;
         for (ApiBlockData data : repository.listAll()) {
-            if (!data.isChunkLoaded() || !data.isEnabled()) continue;
+            if (!data.isChunkLoaded() || !data.isEnabled() || data.isDepleted()) continue;
             World world = Bukkit.getWorld(data.getWorld());
             if (world == null || world.getPlayers().isEmpty()) continue;
 
@@ -280,15 +295,20 @@ public final class BlockVisualManager {
                 int power = powers[dir.getIndex()];
                 if (power <= 0) continue;
 
-                double px = data.getX() + 0.5 + dir.getModX() * 0.54;
-                double py = data.getY() + 0.5 + dir.getModY() * 0.54;
-                double pz = data.getZ() + 0.5 + dir.getModZ() * 0.54;
+                double px = data.getX() + 0.5 + dir.getModX() * 0.55;
+                double py = data.getY() + 0.5 + dir.getModY() * 0.55;
+                double pz = data.getZ() + 0.5 + dir.getModZ() * 0.55;
 
-                Color color = data.getMode() == BlockMode.OUTPUT
-                        ? Color.fromRGB(255, Math.min(255, 45 + power * 9), 38)
-                        : Color.fromRGB(24, Math.min(255, 145 + power * 7), 255);
-                float size = 0.55f + (power / 15.0f) * 0.55f;
-                world.spawnParticle(dustParticle, px, py, pz, 1, 0.04, 0.04, 0.04, 0, new Particle.DustOptions(color, size));
+                Color color;
+                if (data.getTier() == BlockTier.ETERNAL) {
+                    color = Color.fromRGB(220, 120, 255);
+                } else if (data.getMode() == BlockMode.OUTPUT) {
+                    color = Color.fromRGB(255, Math.min(255, 55 + power * 8), 48);
+                } else {
+                    color = Color.fromRGB(20, Math.min(255, 140 + power * 7), 255);
+                }
+                float size = 0.5f + (power / 15.0f) * 0.5f;
+                world.spawnParticle(dustParticle, px, py, pz, 1, 0.03, 0.03, 0.03, 0, new Particle.DustOptions(color, size));
             }
         }
     }
@@ -300,53 +320,82 @@ public final class BlockVisualManager {
         return ent != null && ent.isValid();
     }
 
-    private void applyFaceDisplayState(Entity entity, BlockMode mode, BlockFaceDir dir, int power, boolean enabled) throws Exception {
-        int effPower = enabled ? power : 0;
+    private Material selectTrimMaterial(BlockTier tier) {
+        switch (tier) {
+            case WOOD:
+                return MaterialCompat.firstAvailable("DARK_OAK_LOG", "POLISHED_BLACKSTONE", "OAK_LOG");
+            case STONE:
+                return MaterialCompat.firstAvailable("POLISHED_BASALT", "POLISHED_BLACKSTONE", "STONE_BRICKS");
+            case IRON:
+                return MaterialCompat.firstAvailable("POLISHED_BLACKSTONE", "GRAY_CONCRETE", "OBSIDIAN");
+            case DIAMOND:
+                return MaterialCompat.firstAvailable("DARK_PRISMARINE", "OBSIDIAN", "CYAN_CONCRETE");
+            case NETHERITE:
+                return MaterialCompat.firstAvailable("CRYING_OBSIDIAN", "OBSIDIAN", "BLACK_CONCRETE");
+            case ETERNAL:
+                return MaterialCompat.firstAvailable("GOLD_BLOCK", "GILDED_BLACKSTONE", "GLOWSTONE");
+            default:
+                return Material.GRAY_CONCRETE;
+        }
+    }
+
+    private void applyFaceDisplayState(Entity entity, ApiBlockData data, BlockFaceDir dir) throws Exception {
+        boolean active = data.isEnabled() && !data.isDepleted();
+        int effPower = active ? data.getFacePower(dir) : 0;
+
         Material mat;
-        if (!enabled) {
-            mat = Material.BLACK_CONCRETE;
+        if (!active) {
+            mat = Material.COAL_BLOCK;
         } else if (effPower <= 0) {
-            mat = Material.GRAY_CONCRETE;
-        } else if (mode == BlockMode.OUTPUT) {
-            mat = effPower >= 10 ? Material.REDSTONE_BLOCK : Material.RED_STAINED_GLASS;
+            mat = Material.BLACK_CONCRETE;
+        } else if (data.getTier() == BlockTier.ETERNAL) {
+            mat = effPower >= 10
+                    ? MaterialCompat.firstAvailable("AMETHYST_BLOCK", "PURPUR_BLOCK", "MAGENTA_CONCRETE")
+                    : Material.MAGENTA_STAINED_GLASS;
+        } else if (data.getMode() == BlockMode.OUTPUT) {
+            if (effPower >= 10) mat = Material.REDSTONE_BLOCK;
+            else if (effPower >= 5) mat = Material.RED_STAINED_GLASS;
+            else mat = Material.ORANGE_STAINED_GLASS;
         } else {
-            mat = effPower >= 10 ? Material.DIAMOND_BLOCK : Material.CYAN_STAINED_GLASS;
+            if (effPower >= 11) mat = Material.DIAMOND_BLOCK;
+            else if (effPower >= 6) mat = Material.CYAN_STAINED_GLASS;
+            else mat = Material.LIGHT_BLUE_STAINED_GLASS;
         }
 
         setBlockMethod.invoke(entity, mat.createBlockData());
-        int lightLevel = effPower > 0 ? Math.min(15, 6 + (effPower * 9) / 15) : 2;
+        int lightLevel = effPower > 0 ? Math.min(15, 7 + (effPower * 8) / 15) : 3;
         setBrightnessMethod.invoke(entity, brightnessCtor.newInstance(lightLevel, lightLevel));
 
-        // Slim glowing LED pad centered on each face, slightly protruding by 0.015 blocks
-        float padSize = effPower > 0 ? (0.28f + (effPower / 15.0f) * 0.30f) : 0.24f;
-        float thick = 0.025f;
+        // Sleek glowing center socket pad protruding 0.018 blocks beyond the block face
+        float padSize = effPower > 0 ? (0.28f + (effPower / 15.0f) * 0.22f) : 0.24f;
+        float thick = 0.024f;
         float halfPad = padSize / 2.0f;
 
         float tx, ty, tz, sx, sy, sz;
         switch (dir) {
-            case NORTH: // -Z face (z = 0)
-                tx = 0.5f - halfPad; ty = 0.5f - halfPad; tz = -thick + 0.005f;
+            case NORTH:
+                tx = 0.5f - halfPad; ty = 0.5f - halfPad; tz = -thick + 0.006f;
                 sx = padSize; sy = padSize; sz = thick;
                 break;
-            case SOUTH: // +Z face (z = 1)
-                tx = 0.5f - halfPad; ty = 0.5f - halfPad; tz = 1.0f - 0.005f;
+            case SOUTH:
+                tx = 0.5f - halfPad; ty = 0.5f - halfPad; tz = 1.0f - 0.006f;
                 sx = padSize; sy = padSize; sz = thick;
                 break;
-            case WEST: // -X face (x = 0)
-                tx = -thick + 0.005f; ty = 0.5f - halfPad; tz = 0.5f - halfPad;
+            case WEST:
+                tx = -thick + 0.006f; ty = 0.5f - halfPad; tz = 0.5f - halfPad;
                 sx = thick; sy = padSize; sz = padSize;
                 break;
-            case EAST: // +X face (x = 1)
-                tx = 1.0f - 0.005f; ty = 0.5f - halfPad; tz = 0.5f - halfPad;
+            case EAST:
+                tx = 1.0f - 0.006f; ty = 0.5f - halfPad; tz = 0.5f - halfPad;
                 sx = thick; sy = padSize; sz = padSize;
                 break;
-            case UP: // +Y face (y = 1)
-                tx = 0.5f - halfPad; ty = 1.0f - 0.005f; tz = 0.5f - halfPad;
+            case UP:
+                tx = 0.5f - halfPad; ty = 1.0f - 0.006f; tz = 0.5f - halfPad;
                 sx = padSize; sy = thick; sz = padSize;
                 break;
-            case DOWN: // -Y face (y = 0)
+            case DOWN:
             default:
-                tx = 0.5f - halfPad; ty = -thick + 0.005f; tz = 0.5f - halfPad;
+                tx = 0.5f - halfPad; ty = -thick + 0.006f; tz = 0.5f - halfPad;
                 sx = padSize; sy = thick; sz = padSize;
                 break;
         }
@@ -357,9 +406,9 @@ public final class BlockVisualManager {
     private Color createTranslucentBgColor() {
         try {
             Method fromArgb = Color.class.getMethod("fromARGB", int.class, int.class, int.class, int.class);
-            return (Color) fromArgb.invoke(null, 165, 12, 16, 26);
+            return (Color) fromArgb.invoke(null, 175, 10, 12, 18);
         } catch (Throwable ignored) {
-            return Color.fromRGB(12, 16, 26);
+            return Color.fromRGB(10, 12, 18);
         }
     }
 
@@ -371,18 +420,18 @@ public final class BlockVisualManager {
     }
 
     private String formatLabelText(ApiBlockData data) {
-        String badge = data.getMode() == BlockMode.OUTPUT
-                ? ChatColor.RED + "⚡"
-                : ChatColor.AQUA + "📡";
+        String glyph = data.getMode() == BlockMode.OUTPUT
+                ? ChatColor.RED + "◆"
+                : ChatColor.AQUA + "◈";
         if (!data.isEnabled()) {
-            badge = ChatColor.DARK_RED + "✖";
+            glyph = ChatColor.DARK_RED + "×";
         } else if (data.isDepleted()) {
-            badge = ChatColor.RED + "⚠";
+            glyph = ChatColor.GOLD + "!";
         }
         String tierPrefix = data.getTier().getColor() + "[" + data.getTier().getZhName() + "] ";
         String durText;
         if (data.isInfiniteDurability()) {
-            durText = ChatColor.LIGHT_PURPLE + "♾";
+            durText = ChatColor.LIGHT_PURPLE + "∞";
         } else {
             int pct = (int) Math.round(data.getDurabilityRatio() * 100.0);
             ChatColor dc = pct > 50 ? ChatColor.GREEN : (pct > 20 ? ChatColor.YELLOW : ChatColor.RED);
@@ -390,6 +439,6 @@ public final class BlockVisualManager {
         }
         String name = data.getLabel() != null && !data.getLabel().isEmpty() ? data.getLabel() : data.getId();
         if (name.length() > 14) name = name.substring(0, 14) + "…";
-        return badge + " " + tierPrefix + ChatColor.WHITE + name + ChatColor.GRAY + " " + durText;
+        return glyph + " " + tierPrefix + ChatColor.WHITE + name + ChatColor.GRAY + " " + durText;
     }
 }

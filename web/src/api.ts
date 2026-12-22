@@ -1,4 +1,4 @@
-import type { AdminOverview, ApiResponse, BlockInfo, FaceName, SensorData, SnapshotData } from './types';
+import type { AdminOverview, ApiResponse, BlockInfo, FaceName, ScanData, SensorData, SnapshotData } from './types';
 
 export async function apiRequest<T = unknown>(
   url: string,
@@ -130,6 +130,13 @@ export function fetchSnapshot(
 ): Promise<ApiResponse<SnapshotData>> {
   return apiRequest<SnapshotData>(
     `/api/v1/blocks/${encodeURIComponent(id)}/snapshot?face=${face}&width=40&height=28`,
+    { token }
+  );
+}
+
+export function fetchScan(id: string, token: string, radius = 2): Promise<ApiResponse<ScanData>> {
+  return apiRequest<ScanData>(
+    `/api/v1/blocks/${encodeURIComponent(id)}/scan?radius=${radius}`,
     { token }
   );
 }

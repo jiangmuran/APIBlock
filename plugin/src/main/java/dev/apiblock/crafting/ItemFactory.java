@@ -42,7 +42,7 @@ public final class ItemFactory {
         ItemStack stack = new ItemStack(mat, Math.max(1, amount));
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
-            String icon = mode == BlockMode.OUTPUT ? "⚡" : "📡";
+            String icon = mode == BlockMode.OUTPUT ? "◆" : "◈";
             String modeTag = mode == BlockMode.OUTPUT
                     ? ChatColor.RED + "[输出端]"
                     : ChatColor.AQUA + "[读取端]";
@@ -50,7 +50,7 @@ public final class ItemFactory {
 
             List<String> lore = new ArrayList<>();
             if (safeTier.isInfiniteDurability()) {
-                lore.add(ChatColor.LIGHT_PURPLE + "耐久: ✦ 无限耐久 (下界之星赋能)");
+                lore.add(ChatColor.LIGHT_PURPLE + "耐久: ∞ 无限耐久 (下界之星赋能)");
             } else {
                 long dur = Math.max(0L, Math.min(safeTier.getMaxDurability(), remainingDurability));
                 lore.add(ChatColor.GRAY + "耐久: " + formatDurabilityBar(dur, safeTier.getMaxDurability())
@@ -130,7 +130,7 @@ public final class ItemFactory {
 
     public static String formatDurabilityBar(long current, long max) {
         if (max < 0) {
-            return ChatColor.LIGHT_PURPLE + "✦ ♾️ 无限";
+            return ChatColor.LIGHT_PURPLE + "∞ 无限";
         }
         double ratio = Math.max(0.0, Math.min(1.0, (double) current / Math.max(1L, max)));
         int filled = (int) Math.round(ratio * 10.0);

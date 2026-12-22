@@ -205,7 +205,7 @@ public final class BlockListener implements Listener {
         if (player.isSneaking() && hand != null && data.getTier().isRepairItem(hand.getType())) {
             event.setCancelled(true);
             if (data.isInfiniteDurability()) {
-                sendActionBar(player, ChatColor.LIGHT_PURPLE + "✦ 星辰合金 APIBlock 拥有无限耐久，无需修复！");
+                sendActionBar(player, ChatColor.LIGHT_PURPLE + "◆ 星辰合金 APIBlock 拥有无限耐久，无需修复");
                 return;
             }
             if (data.getDurability() >= data.getTier().getMaxDurability()) {
@@ -224,7 +224,7 @@ public final class BlockListener implements Listener {
             visualManager.updateVisual(data);
             eventHub.publishState(data);
             player.playSound(clicked.getLocation(), Sound.BLOCK_ANVIL_USE, 0.55f, 1.4f);
-            sendActionBar(player, ChatColor.GREEN + "🔧 已修复！当前耐久: "
+            sendActionBar(player, ChatColor.GREEN + "▸ 已修复 | 当前耐久: "
                     + ItemFactory.formatDurabilityBar(after, data.getTier().getMaxDurability())
                     + ChatColor.WHITE + " " + after + "/" + data.getTier().getMaxDurability());
             return;
@@ -366,14 +366,14 @@ public final class BlockListener implements Listener {
         String url = transportManager.buildBlockUrl(data.getId(), data.getToken());
         ChatColor accent = data.getMode() == BlockMode.OUTPUT ? ChatColor.RED : ChatColor.AQUA;
 
-        player.sendMessage(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
-        player.sendMessage(accent + "" + ChatColor.BOLD + (data.getMode() == BlockMode.OUTPUT ? "⚡ APIBlock [输出端]" : "📡 APIBlock [读取端]")
+        player.sendMessage(ChatColor.DARK_GRAY + "────────────────────────────────────────");
+        player.sendMessage(accent + "" + ChatColor.BOLD + (data.getMode() == BlockMode.OUTPUT ? "◆ APIBlock [输出端]" : "◈ APIBlock [读取端]")
                 + " " + data.getTier().getColor() + "[" + data.getTier().getZhName() + "] "
                 + ChatColor.WHITE + data.getLabel()
                 + ChatColor.DARK_GRAY + " (" + data.getId() + ")");
 
         if (data.isInfiniteDurability()) {
-            player.sendMessage(ChatColor.GRAY + "耐久度: " + ChatColor.LIGHT_PURPLE + "✦ ♾️ 无限耐久"
+            player.sendMessage(ChatColor.GRAY + "耐久度: " + ChatColor.LIGHT_PURPLE + "∞ 无限耐久"
                     + ChatColor.GRAY + " | 速率: " + ChatColor.YELLOW + (int) data.getTier().getRps() + " req/s");
         } else {
             player.sendMessage(ChatColor.GRAY + "耐久度: "
@@ -389,15 +389,15 @@ public final class BlockListener implements Listener {
             player.sendMessage(ChatColor.GRAY + "当前 6 面强度: " + formatFaceSummary(data));
         }
 
-        TextComponent openBtn = new TextComponent("  [🌐 点击打开 Web 控制台与 API 文档]  ");
+        TextComponent openBtn = new TextComponent("  [打开 Web 控制台与 API 文档]  ");
         openBtn.setColor(ChatColor.GREEN);
         openBtn.setBold(true);
         openBtn.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url));
         openBtn.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                new ComponentBuilder("点击在浏览器打开 APIBlock 控制面板与接口文档\n").color(ChatColor.GRAY)
+                new ComponentBuilder("点击在浏览器打开 APIBlock 控制台与接口文档\n").color(ChatColor.GRAY)
                         .append(url).color(ChatColor.YELLOW).create()));
 
-        TextComponent copyBtn = new TextComponent("[📋 复制链接]");
+        TextComponent copyBtn = new TextComponent("[复制链接]");
         copyBtn.setColor(ChatColor.AQUA);
         copyBtn.setClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, url));
         copyBtn.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
@@ -408,8 +408,8 @@ public final class BlockListener implements Listener {
         line.addExtra(copyBtn);
         player.spigot().sendMessage(line);
 
-        player.sendMessage(ChatColor.DARK_GRAY + "提示: 切勿随意泄露链接；如需失效旧链接可执行 /apiblock regen " + data.getId());
-        player.sendMessage(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
+        player.sendMessage(ChatColor.DARK_GRAY + "提示: 请勿随意泄露链接；重置密钥可执行 /apiblock regen " + data.getId());
+        player.sendMessage(ChatColor.DARK_GRAY + "────────────────────────────────────────");
     }
 
     public static void sendActionBar(Player player, String legacyText) {

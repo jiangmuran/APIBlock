@@ -5,6 +5,7 @@ import {
   fetchAdminOverview,
   fetchBlock,
   fetchHealth,
+  fetchScan,
   fetchSensors,
   fetchSnapshot,
   setAllFaces,
@@ -13,8 +14,11 @@ import {
   wakeBlockChunk,
 } from './api';
 import { renderAdminView, type AdminFilterState } from './admin';
-import { renderIsometricCube } from './cube';
+import { bindCube3D, renderCube3D, type CubeOrbitState } from './cube3d';
+import { createDemoBlock, createDemoScan, createDemoSensors, createDemoSnapshot } from './demo';
 import { buildApiSnippets, escapeHtml, renderEndpointCatalog, type DocLang } from './docs';
+import { ICONS } from './icons';
+import { bindThemeSwitcher, initThemeWatcher, renderThemeSwitcher } from './theme';
 import {
   FACE_META,
   FACES,
@@ -22,10 +26,13 @@ import {
   type ApiResponse,
   type BlockInfo,
   type FaceName,
+  type ScanData,
   type SensorData,
   type SnapshotData,
 } from './types';
+import { drawSnapshotToCanvas, renderScanSliceMap, renderSparkline } from './visualizer';
 
+initThemeWatcher();
 const appEl = document.getElementById('app')!;
 
 let toastEl: HTMLDivElement | null = null;
@@ -39,17 +46,20 @@ function showToast(msg: string) {
   toastEl.textContent = msg;
   toastEl.classList.add('show');
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toastEl?.classList.remove('show'), 2600);
+  toastTimer = window.setTimeout(() => toastEl?.classList.remove('show'), 2500);
 }
 
-// ---------- Routing ----------
+// ---------- Client Router ----------
 const url = new URL(window.location.href);
 const path = url.pathname.replace(/\/+$/, '') || '/';
 const queryToken = url.searchParams.get('token') ?? '';
+const isDemo = url.searchParams.get('demo') === '1' || path === '/demo';
 
 const blockMatch = path.match(/^\/b\/([^/]+)$/);
-if (blockMatch) {
-  initBlockWorkspace(decodeURIComponent(blockMatch[1]), queryToken);
+if (isDemo) {
+  initBlockWorkspace('out_demo9f4a', 'demo_token_preview', true);
+} else if (blockMatch) {
+  initBlockWorkspace(decodeURIComponent(blockMatch[1]), queryToken, false);
 } else if (path === '/admin') {
   initAdminConsole(queryToken);
 } else {
@@ -58,29 +68,50 @@ if (blockMatch) {
 
 // ---------- Landing Page ----------
 async function initLandingPage() {
-  let healthText = '正在检测服务器状态...';
+  let healthText = '正在检测 API 服务状态...';
+  let online = false;
+
   const render = () => {
     appEl.innerHTML = `
       <div class="shell">
-        <div class="panel landing-card">
-          <div class="brand" style="margin-bottom: 18px;">
-            <div class="brand-logo">⚡</div>
-            <div>
-              <h1 class="landing-title">APIBlock Console</h1>
+        <header class="nav-bar">
+          <div class="brand-group">
+            <div class="brand-emblem out">${ICONS.cube}</div>
+            <div class="brand-meta">
+              <div class="brand-title-row">
+                <h1 class="brand-title">APIBlock Studio</h1>
+                <span class="pill ${online ? 'pill-ok' : 'pill-neutral'}">${online ? 'ONLINE' : 'STANDBY'}</span>
+              </div>
               <div class="brand-sub">${escapeHtml(healthText)}</div>
             </div>
           </div>
-          <p class="landing-sub">
-            将 Minecraft 红石信号与外部 HTTP / SSE API 优雅相连。放置 APIBlock 后点击游戏内生成的链接即可直接进入对应方块面板；也可以在下方手动粘贴链接或管理员令牌。
-          </p>
-          <div class="form-stack">
-            <input id="quickUrl" class="input mono" placeholder="粘贴完整的方块链接或管理员链接，例如 /b/ab_xxxx?token=..." />
-            <div style="display:flex; gap:10px;">
-              <button class="btn btn-primary" id="btnGo" style="flex:1; justify-content:center;">打开控制台</button>
+          <div class="nav-actions">
+            ${renderThemeSwitcher()}
+            <a class="btn btn-sm" href="/?demo=1">${ICONS.eye}<span>交互演示</span></a>
+          </div>
+        </header>
+
+        <div class="landing-wrap">
+          <div class="card">
+            <div class="landing-hero">
+              <div class="brand-emblem out" style="width:58px; height:58px; margin:0 auto; border-radius:16px;">${ICONS.cube}</div>
+              <h2 class="landing-title">Minecraft Redstone-to-API Studio</h2>
+              <p class="card-sub" style="max-width:460px; margin:0 auto;">
+                在游戏内放置 APIBlock 后直接点击聊天链接进入该方块的 3D 控制台与接口文档；或将方块链接 / 管理员链接粘贴到下方打开。
+              </p>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <input id="quickUrl" class="input mono" placeholder="粘贴完整链接，例如 /b/out_xxxx?token=... 或 /admin?token=..." />
+              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <button type="button" class="btn btn-primary" id="btnGo" style="flex:1;">${ICONS.external}<span>打开控制台</span></button>
+                <a class="btn" href="/?demo=1">${ICONS.play}<span>体验离线演示模式</span></a>
+              </div>
             </div>
           </div>
         </div>
       </div>`;
+
+    bindThemeSwitcher(appEl);
     document.getElementById('btnGo')?.addEventListener('click', () => {
       const val = (document.getElementById('quickUrl') as HTMLInputElement).value.trim();
       if (!val) return;
@@ -88,35 +119,46 @@ async function initLandingPage() {
         const parsed = new URL(val, window.location.origin);
         window.location.href = parsed.pathname + parsed.search;
       } catch {
-        showToast('请输入有效的链接地址');
+        showToast('请输入有效的方块或管理员链接');
       }
     });
   };
-  render();
 
+  render();
   try {
     const h = await fetchHealth();
     if (h.ok) {
+      online = true;
       const d = h.data as Record<string, unknown>;
-      healthText = `服务在线 · 通道: ${String(d.transport ?? 'direct')} · MC ${String(d.mcVersion ?? '')}`;
+      healthText = `通道: ${String(d.transport ?? 'direct')} · MC ${String(d.mcVersion ?? '')} · TPS ${String(d.tps ?? '20.0')}`;
     } else {
-      healthText = `服务状态异常 (HTTP ${h.status})`;
+      healthText = `API 服务状态异常 (HTTP ${h.status})`;
     }
   } catch {
-    healthText = '无法连接至 API 服务';
+    healthText = '未检测到本地或边缘 API 连接（可使用右上角「交互演示」体验界面）';
   }
   render();
 }
 
 // ---------- Block Workspace ----------
-function initBlockWorkspace(blockId: string, token: string) {
-  let block: BlockInfo | null = null;
+function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
+  let block: BlockInfo | null = demoMode ? createDemoBlock() : null;
   let errorMsg: string | null = null;
-  let sseConnected = false;
+  let sseConnected = demoMode;
   let selectedFace: FaceName = 'north';
   let docLang: DocLang = 'curl';
   let maskToken = false;
-  let lastNonZero: Record<FaceName, number> = {
+  let lastPlaygroundRes: ApiResponse | null = null;
+  let sensors: SensorData | null = demoMode ? createDemoSensors() : null;
+  let snapshot: SnapshotData | null = demoMode ? createDemoSnapshot() : null;
+  let scan: ScanData | null = demoMode ? createDemoScan() : null;
+  let activeSliceY = 0;
+  let snapshotLoading = false;
+  let scanLoading = false;
+  let cleanupCube: (() => void) | null = null;
+
+  const orbit: CubeOrbitState = { rotX: -26, rotY: -36, autoOrbit: false };
+  const lastNonZero: Record<FaceName, number> = {
     north: 15,
     south: 15,
     east: 15,
@@ -124,43 +166,45 @@ function initBlockWorkspace(blockId: string, token: string) {
     up: 15,
     down: 15,
   };
-  let lastPlaygroundRes: ApiResponse | null = null;
-  let sensors: SensorData | null = null;
-  let snapshot: SnapshotData | null = null;
-  let snapshotLoading = false;
-  let eventLog: Array<{ time: string; text: string }> = [];
+  const eventLog: Array<{ time: string; text: string }> = [];
+  const signalHistory: number[] = demoMode ? [4, 6, 12, 12, 8, 15, 10, 12, 15] : [];
   const sliderDebounce: Partial<Record<FaceName, number>> = {};
 
   function pushLog(text: string) {
-    const now = new Date();
-    const time = now.toTimeString().slice(0, 8);
-    eventLog.unshift({ time, text });
-    if (eventLog.length > 30) eventLog.pop();
+    eventLog.unshift({ time: new Date().toTimeString().slice(0, 8), text });
+    if (eventLog.length > 28) eventLog.pop();
   }
 
   function applyIncomingState(next: BlockInfo) {
     if (block) {
       for (const f of FACES) {
-        const prevVal = block.faces[f];
-        const nextVal = next.faces[f];
-        if (prevVal !== nextVal) {
-          pushLog(`${f.toUpperCase()} (${FACE_META[f].zh}): ${prevVal} → ${nextVal}`);
+        const prev = block.faces[f];
+        const cur = next.faces[f];
+        if (prev !== cur) {
+          pushLog(`${f.toUpperCase()} (${FACE_META[f].zh}): ${prev} -> ${cur}`);
         }
       }
     }
+    let maxVal = 0;
     for (const f of FACES) {
-      if ((next.faces[f] ?? 0) > 0) {
-        lastNonZero[f] = next.faces[f];
-      }
+      const v = next.faces[f] ?? 0;
+      if (v > 0) lastNonZero[f] = v;
+      if (v > maxVal) maxVal = v;
     }
+    signalHistory.push(maxVal);
+    if (signalHistory.length > 24) signalHistory.shift();
     block = next;
     errorMsg = null;
     render();
   }
 
   async function loadInitial() {
+    if (demoMode) {
+      render();
+      return;
+    }
     if (!token) {
-      errorMsg = '链接缺少访问令牌 (?token=...)，请在游戏内右键点击你的 APIBlock 重新获取完整链接。';
+      errorMsg = '链接缺少访问密钥 (?token=...)。请在游戏内右键点击你的 APIBlock 获取完整直达链接。';
       render();
       return;
     }
@@ -175,62 +219,17 @@ function initBlockWorkspace(blockId: string, token: string) {
       }
       applyIncomingState(res.data);
       connectStream();
-      void loadSensors();
+      if (res.data.capabilities?.basicSensors !== false) {
+        void loadSensors();
+      }
     } catch (e) {
-      errorMsg = `网络请求失败：${String(e)}`;
+      errorMsg = `无法连接至 API 服务器：${String(e)}`;
       render();
     }
-  }
-
-  async function loadSensors() {
-    const res = await fetchSensors(blockId, token);
-    if (res.ok) {
-      sensors = res.data;
-      render();
-    }
-  }
-
-  async function takeSnapshot(face: FaceName) {
-    snapshotLoading = true;
-    render();
-    const res = await fetchSnapshot(blockId, token, face);
-    snapshotLoading = false;
-    if (res.ok) {
-      snapshot = res.data;
-      render();
-      drawSnapshotCanvas(snapshot);
-    } else {
-      const errObj = res.data as unknown as Record<string, unknown>;
-      showToast(String(errObj.error ?? `抓拍失败 (${res.status})`));
-      render();
-    }
-  }
-
-  function drawSnapshotCanvas(snap: SnapshotData | null) {
-    if (!snap) return;
-    const canvas = document.getElementById('voxelCamCanvas') as HTMLCanvasElement | null;
-    if (!canvas) return;
-    canvas.width = snap.width;
-    canvas.height = snap.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const img = ctx.createImageData(snap.width, snap.height);
-    const hex = snap.pixelsHex;
-    for (let i = 0; i < snap.width * snap.height; i++) {
-      const offset = i * 6;
-      const r = parseInt(hex.slice(offset, offset + 2), 16) || 0;
-      const g = parseInt(hex.slice(offset + 2, offset + 4), 16) || 0;
-      const b = parseInt(hex.slice(offset + 4, offset + 6), 16) || 0;
-      const p = i * 4;
-      img.data[p] = r;
-      img.data[p + 1] = g;
-      img.data[p + 2] = b;
-      img.data[p + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
   }
 
   function connectStream() {
+    if (demoMode) return;
     const es = new EventSource(
       `/api/v1/blocks/${encodeURIComponent(blockId)}/stream?token=${encodeURIComponent(token)}`
     );
@@ -240,10 +239,9 @@ function initBlockWorkspace(blockId: string, token: string) {
     };
     es.addEventListener('state', (ev) => {
       try {
-        const payload = JSON.parse((ev as MessageEvent).data) as BlockInfo;
-        applyIncomingState(payload);
+        applyIncomingState(JSON.parse((ev as MessageEvent).data) as BlockInfo);
       } catch {
-        // ignore malformed event
+        // ignore
       }
     });
     es.onerror = () => {
@@ -252,20 +250,89 @@ function initBlockWorkspace(blockId: string, token: string) {
     };
   }
 
+  async function loadSensors() {
+    if (demoMode) {
+      sensors = createDemoSensors();
+      render();
+      return;
+    }
+    const res = await fetchSensors(blockId, token);
+    if (res.ok) {
+      sensors = res.data;
+      render();
+    }
+  }
+
+  async function loadScan() {
+    if (demoMode) {
+      scan = createDemoScan();
+      activeSliceY = 0;
+      render();
+      showToast('已刷新周边 3D 分层切片 (演示数据)');
+      return;
+    }
+    scanLoading = true;
+    render();
+    const res = await fetchScan(blockId, token, block?.capabilities?.maxScanRadius ?? 2);
+    scanLoading = false;
+    if (res.ok) {
+      scan = res.data;
+      activeSliceY = 0;
+      render();
+    } else {
+      const errObj = res.data as unknown as Record<string, unknown>;
+      showToast(String(errObj.error ?? `扫描失败 (${res.status})`));
+      render();
+    }
+  }
+
+  async function takeSnapshot(face: FaceName) {
+    if (demoMode) {
+      snapshot = { ...createDemoSnapshot(), face };
+      render();
+      showToast(`已拍摄 ${face.toUpperCase()} 视野快照 (演示数据)`);
+      return;
+    }
+    snapshotLoading = true;
+    render();
+    const res = await fetchSnapshot(blockId, token, face);
+    snapshotLoading = false;
+    if (res.ok) {
+      snapshot = res.data;
+      render();
+    } else {
+      const errObj = res.data as unknown as Record<string, unknown>;
+      showToast(String(errObj.error ?? `抓拍失败 (${res.status})`));
+      render();
+    }
+  }
+
   async function sendPower(face: FaceName, power: number, durationMs?: number) {
     if (!block) return;
     const clamped = Math.max(0, Math.min(15, Math.round(power)));
-    // Optimistic UI update
     block.faces[face] = clamped;
     if (clamped > 0) lastNonZero[face] = clamped;
-    render();
+    if (demoMode) {
+      if (block.durability && block.durability > 0) block.durability -= 1;
+      applyIncomingState({ ...block, faces: { ...block.faces } });
+      if (durationMs && clamped > 0) {
+        window.setTimeout(() => {
+          if (block) {
+            block.faces[face] = 0;
+            applyIncomingState({ ...block, faces: { ...block.faces } });
+          }
+        }, durationMs);
+      }
+      return;
+    }
 
+    render();
     const res = await setFacePower(block.id, token, face, {
       power: clamped,
       ...(durationMs ? { durationMs } : {}),
     });
     if (res.status === 429) {
-      showToast('请求过于频繁，已触发服务器限流保护');
+      showToast('请求频率过高，已触发服务器限流保护');
       return;
     }
     if (!res.ok) {
@@ -280,34 +347,56 @@ function initBlockWorkspace(blockId: string, token: string) {
     if (!block) return;
     const facesPayload: Partial<Record<FaceName, number>> = {};
     for (const f of FACES) facesPayload[f] = power;
+    if (demoMode) {
+      for (const f of FACES) block.faces[f] = power;
+      applyIncomingState({ ...block, faces: { ...block.faces } });
+      showToast(power > 0 ? '已开启全部 6 个面' : '已关闭全部 6 个面');
+      return;
+    }
     const res = await setAllFaces(block.id, token, facesPayload);
     if (!res.ok) {
-      showToast(`批量操作失败 (${res.status})`);
+      const errObj = res.data as unknown as Record<string, unknown>;
+      showToast(String(errObj.error ?? `批量操作失败 (${res.status})`));
       return;
     }
     applyIncomingState(res.data);
-    showToast(power > 0 ? '已开启全部 6 个面 (强度 15)' : '已关闭全部 6 个面');
+    showToast(power > 0 ? '已开启全部 6 个面 (15)' : '已关闭全部 6 个面 (0)');
   }
 
   function render() {
+    cleanupCube?.();
+    cleanupCube = null;
+
     if (errorMsg) {
       appEl.innerHTML = `
         <div class="shell">
-          <div class="panel landing-card">
-            <h2 style="margin-top:0;">无法打开 APIBlock</h2>
-            <p class="landing-sub">${escapeHtml(errorMsg)}</p>
-            <a href="/" class="btn btn-primary">返回首页</a>
+          <header class="nav-bar">
+            <div class="brand-group">
+              <div class="brand-emblem out">${ICONS.cube}</div>
+              <div class="brand-meta"><h1 class="brand-title">APIBlock Studio</h1></div>
+            </div>
+            <div class="nav-actions">${renderThemeSwitcher()}</div>
+          </header>
+          <div class="landing-wrap">
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom:8px;">无法打开 APIBlock</h2>
+              <p class="card-sub" style="margin-bottom:18px;">${escapeHtml(errorMsg)}</p>
+              <a href="/" class="btn btn-primary">返回首页</a>
+            </div>
           </div>
         </div>`;
+      bindThemeSwitcher(appEl);
       return;
     }
 
     if (!block) {
       appEl.innerHTML = `
         <div class="shell">
-          <div class="panel landing-card" style="text-align:center;">
-            <h2>正在连接 Minecraft 服务器...</h2>
-            <p class="landing-sub mono">${escapeHtml(blockId)}</p>
+          <div class="landing-wrap">
+            <div class="card" style="text-align:center; padding:40px;">
+              <h2 class="card-title">正在连接 Minecraft 服务器...</h2>
+              <p class="card-sub mono" style="margin-top:6px;">${escapeHtml(blockId)}</p>
+            </div>
           </div>
         </div>`;
       return;
@@ -315,10 +404,11 @@ function initBlockWorkspace(blockId: string, token: string) {
 
     const b = block;
     const isOut = b.mode === 'OUTPUT';
+    const tier = b.tier ?? 'IRON';
+    const tierKey = tier.toLowerCase();
     const caps = b.capabilities;
-    const tierKey = (b.tier ?? 'IRON').toLowerCase();
     const tps = b.serverTps ?? 20;
-    const tpsClass = tps >= 19 ? 'tps-good' : tps >= 16.5 ? 'tps-warn' : 'tps-bad';
+    const tpsPill = tps >= 19 ? 'pill-ok' : tps >= 16.5 ? 'pill-warn' : 'pill-danger';
     const snippet = buildApiSnippets(b, token, maskToken, selectedFace, docLang);
 
     const durPct = b.infiniteDurability
@@ -334,47 +424,50 @@ function initBlockWorkspace(blockId: string, token: string) {
 
     appEl.innerHTML = `
       <div class="shell">
-        <header class="topbar">
-          <div class="brand">
-            <div class="brand-logo ${isOut ? 'mode-output' : 'mode-input'}">${isOut ? '⚡' : '📡'}</div>
-            <div>
-              <div class="brand-title">
-                <span>${escapeHtml(b.label || b.id)}</span>
-                <span class="pill ${isOut ? 'pill-output' : 'pill-input'}">${isOut ? 'OUTPUT 输出端' : 'INPUT 读取端'}</span>
-                <span class="pill pill-tier-${tierKey}">${escapeHtml(b.tierName ?? '铁制')} · ${caps ? `${caps.rps} req/s` : ''}</span>
-                ${!b.enabled ? '<span class="pill pill-danger">已被管理员熔断</span>' : ''}
+        <header class="nav-bar">
+          <div class="brand-group">
+            <div class="brand-emblem ${isOut ? 'out' : 'in'}">${isOut ? ICONS.signalOut : ICONS.signalIn}</div>
+            <div class="brand-meta">
+              <div class="brand-title-row">
+                <h1 class="brand-title">${escapeHtml(b.label || b.id)}</h1>
+                <span class="pill ${isOut ? 'pill-out' : 'pill-in'}">${isOut ? 'OUTPUT' : 'INPUT'}</span>
+                <span class="pill pill-tier-${tierKey}">${escapeHtml(b.tierName ?? tier)} ${caps ? `· ${caps.rps} RPS` : ''}</span>
+                ${demoMode ? '<span class="pill pill-admin">DEMO</span>' : ''}
+                ${!b.enabled ? '<span class="pill pill-danger">已熔断</span>' : ''}
                 ${b.depleted ? '<span class="pill pill-warn">耐久耗尽</span>' : ''}
               </div>
               <div class="brand-sub mono">
-                ID: ${escapeHtml(b.id)} · ${escapeHtml(b.world)} (${b.x}, ${b.y}, ${b.z}) · 所有者: ${escapeHtml(b.ownerName)}
+                ${escapeHtml(b.id)} · ${escapeHtml(b.world)} (${b.x}, ${b.y}, ${b.z}) · ${escapeHtml(b.ownerName)}
               </div>
-              <div class="dur-header-row">
-                <div class="dur-bar dur-bar-lg"><div class="dur-fill ${durCls}" style="width:${durPct}%"></div></div>
-                <span class="mono" style="font-size:11.5px; color:var(--text-muted);">
+              <div class="dur-strip">
+                <div class="dur-track"><div class="dur-fill ${durCls}" style="width:${durPct}%"></div></div>
+                <span class="mono" style="font-size:11.5px; color:var(--text-secondary);">
                   ${
                     b.infiniteDurability
-                      ? '✦ ♾️ 无限耐久 (下界之星赋能)'
-                      : `耐久 ${durPct}% (${(b.durability ?? 0).toLocaleString()} / ${(b.maxDurability ?? 0).toLocaleString()}) · 修复: ${escapeHtml(caps?.repairLabel ?? '')}`
+                      ? 'INFINITE DURABILITY (NETHER STAR)'
+                      : `耐久 ${durPct}% (${(b.durability ?? 0).toLocaleString()} / ${(b.maxDurability ?? 0).toLocaleString()})`
                   }
                 </span>
               </div>
             </div>
           </div>
-          <div class="topbar-actions">
-            <span class="live-chip ${sseConnected ? 'is-live' : ''}">
-              <span class="dot"></span>${sseConnected ? 'LIVE 实时推送' : '轮询/重连中'}
+
+          <div class="nav-actions">
+            <span class="status-chip ${sseConnected ? 'live' : ''}">
+              <span class="live-dot"></span>${sseConnected ? 'LIVE' : '重连中'}
             </span>
-            <span class="tps-chip ${tpsClass}">TPS ${tps.toFixed(1)}</span>
-            <button class="btn btn-ghost" id="btnRename">重命名</button>
-            <button class="btn btn-primary" id="btnCopyUrl">复制页面链接</button>
+            <span class="pill ${tpsPill} mono">TPS ${tps.toFixed(1)}</span>
+            ${renderThemeSwitcher()}
+            <button type="button" class="btn btn-sm" id="btnRename" title="重命名">${ICONS.edit}<span>重命名</span></button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnCopyUrl">${ICONS.copy}<span>复制链接</span></button>
           </div>
         </header>
 
         ${
           !b.chunkLoaded
             ? `<div class="banner banner-warn">
-                <span>⚠️ 当前方块所在区块尚未加载。${isOut ? '你仍可设定目标强度，或点击右侧按钮按需临时唤醒该区块。' : '点击右侧按钮可临时唤醒该区块以读取最新环境与红石。'}</span>
-                <button class="btn btn-xs btn-warn" id="btnWakeChunk">唤醒区块 (30s)</button>
+                <span>当前方块所在区块未加载。${isOut ? '可先设定目标强度，或临时唤醒该区块。' : '点击右侧按钮可临时加载区块以读取最新红石与传感数据。'}</span>
+                ${caps && caps.chunkLeaseMaxSec > 0 ? `<button type="button" class="btn btn-sm btn-soft-warn" id="btnWakeChunk">唤醒区块 (30s)</button>` : ''}
               </div>`
             : ''
         }
@@ -382,65 +475,68 @@ function initBlockWorkspace(blockId: string, token: string) {
         ${
           b.depleted
             ? `<div class="banner banner-danger">
-                <span>🔧 该 ${escapeHtml(b.tierName ?? '')} APIBlock 耐久已耗尽！请在游戏内手持 <strong>${escapeHtml(caps?.repairLabel ?? '对应材料')}</strong> 潜行右键该方块修复（每次恢复 25% 耐久），原有链接与线路均完好保留。</span>
+                <span>耐久已耗尽。请在游戏内手持 <strong>${escapeHtml(caps?.repairLabel ?? '对应材料')}</strong> 潜行右键方块修复（每次恢复 25%），原有线路与链接均完整保留。</span>
               </div>`
             : ''
         }
 
         ${
           !b.enabled
-            ? `<div class="banner banner-danger">
-                <span>🛑 该 APIBlock 已被管理员暂停，控制请求暂时不会生效。</span>
-              </div>`
+            ? `<div class="banner banner-danger"><span>该 APIBlock 已被管理员熔断暂停，写入请求暂不生效。</span></div>`
             : ''
         }
 
         <div class="workspace-grid">
-          <!-- Left Column: 3D Isometric Cube + 6-Face Grid -->
-          <div>
-            <section class="panel">
-              <div class="panel-head">
-                <h2>${isOut ? '六面红石输出控制' : '六面红石输入遥测'}</h2>
-                <div class="bulk-bar">
+          <!-- Left Column: Interactive 3D Cube + 6-Face Control Deck + Spatial Visualizers -->
+          <div class="stack">
+            <section class="card">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  ${ICONS.cube}
+                  <h2 class="card-title">${isOut ? '六面红石输出控制台' : '六面红石输入遥测'}</h2>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                   ${
                     isOut
                       ? caps?.batchFaces !== false
                         ? `
-                    <button class="btn btn-xs btn-output" id="btnAllOn">全部开启 (15)</button>
-                    <button class="btn btn-xs btn-ghost" id="btnAllOff">全部关闭 (0)</button>
-                  `
-                        : `<span class="brand-sub">升级至铁制解锁批量操作</span>`
-                      : `
-                    <button class="btn btn-xs btn-ghost" id="btnRefreshInput">立即刷新</button>
-                  `
+                      <button type="button" class="btn btn-sm btn-output" id="btnAllOn">${ICONS.power}<span>全开 (15)</span></button>
+                      <button type="button" class="btn btn-sm" id="btnAllOff">全关 (0)</button>
+                    `
+                        : `<span class="pill pill-neutral">铁制解锁批量控制</span>`
+                      : `<button type="button" class="btn btn-sm" id="btnRefreshInput">${ICONS.refresh}<span>刷新</span></button>`
                   }
                 </div>
               </div>
 
-              ${renderIsometricCube(b.mode, b.faces, selectedFace)}
+              ${renderCube3D(b.mode, tier, b.faces, selectedFace, orbit)}
 
-              <div class="faces-grid" style="margin-top: 12px;">
-                ${FACES.map((face) => renderFaceCard(b, face, selectedFace === face)).join('')}
+              <div class="faces-grid">
+                ${FACES.map((face) => renderFaceTile(b, face, selectedFace === face)).join('')}
               </div>
             </section>
 
-            ${renderSensorsAndCamPanel(b, sensors, snapshot, selectedFace, snapshotLoading, token)}
+            ${renderVisualTelemetryCard(b, sensors, snapshot, scan, activeSliceY, selectedFace, snapshotLoading, scanLoading, token)}
 
             ${
               !isOut
-                ? `<section class="panel">
-                    <div class="panel-head">
-                      <h2>实时信号变化日志</h2>
-                      <span class="brand-sub">信号变动时由服务器主动推送</span>
+                ? `<section class="card">
+                    <div class="card-head">
+                      <div class="card-title-wrap">
+                        ${ICONS.pulse}
+                        <h2 class="card-title">实时信号波形与变更日志</h2>
+                      </div>
+                      <span class="card-sub">SSE 毫秒级推送</span>
                     </div>
-                    <div class="event-feed">
+                    ${renderSparkline(signalHistory)}
+                    <div style="margin-top:10px; max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
                       ${
                         eventLog.length === 0
-                          ? `<div class="brand-sub">等待红石输入变化... 给方块任意一面输入红石信号试试。</div>`
+                          ? `<div class="card-sub">等待游戏内输入红石信号变化...</div>`
                           : eventLog
                               .map(
                                 (item) =>
-                                  `<div class="event-item"><span>${escapeHtml(item.text)}</span><span class="brand-sub">${item.time}</span></div>`
+                                  `<div class="neighbor-row mono"><span>${escapeHtml(item.text)}</span><span style="color:var(--text-tertiary);">${item.time}</span></div>`
                               )
                               .join('')
                       }
@@ -450,77 +546,66 @@ function initBlockWorkspace(blockId: string, token: string) {
             }
           </div>
 
-          <!-- Right Column: Live API Docs & Interactive Playground -->
-          <div>
-            <section class="panel">
-              <div class="panel-head">
-                <h2>API 文档预览与调用示例</h2>
-                <div class="bulk-bar">
-                  <button class="btn btn-xs btn-ghost" id="btnMaskToken">${maskToken ? '显示密钥' : '隐藏密钥'}</button>
-                  <button class="btn btn-xs btn-primary" id="btnCopyCode">复制代码</button>
+          <!-- Right Column: Interactive API Docs & Live Playground -->
+          <div class="stack">
+            <section class="card">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  ${ICONS.terminal}
+                  <h2 class="card-title">API 文档预览与在线调试</h2>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button type="button" class="btn btn-sm" id="btnMaskToken">${ICONS.lock}<span>${maskToken ? '显示密钥' : '脱敏密钥'}</span></button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btnCopyCode">${ICONS.copy}<span>复制</span></button>
                 </div>
               </div>
 
-              <div class="tabs">
-                <button class="tab ${docLang === 'curl' ? 'active' : ''}" data-lang="curl">cURL</button>
-                <button class="tab ${docLang === 'js' ? 'active' : ''}" data-lang="js">JavaScript</button>
-                <button class="tab ${docLang === 'python' ? 'active' : ''}" data-lang="python">Python</button>
-                <button class="tab ${docLang === 'sse' ? 'active' : ''}" data-lang="sse">SSE 实时流</button>
-                <button class="tab ${docLang === 'llm' ? 'active' : ''}" data-lang="llm">LLM / Agent</button>
-              </div>
-
-              <pre class="code-box"><code>${escapeHtml(snippet)}</code></pre>
-
-              <div class="playground-box">
-                <div class="code-toolbar">
-                  <strong style="font-size:13.5px;">在线测试当前选中面：<span class="mono">${selectedFace.toUpperCase()}</span></strong>
-                  <div class="bulk-bar">
-                    <button class="btn btn-xs btn-ghost" id="btnTestGet">测试 GET 状态</button>
-                    ${
-                      isOut
-                        ? `<button class="btn btn-xs btn-output" id="btnTestPulse">测试 500ms 脉冲</button>`
-                        : `<button class="btn btn-xs btn-primary" id="btnTestRaw">测试 ?format=raw</button>`
-                    }
-                  </div>
+              <div style="overflow-x:auto; margin-bottom:12px;">
+                <div class="seg-control">
+                  <button type="button" class="seg-btn ${docLang === 'curl' ? 'active' : ''}" data-lang="curl">cURL</button>
+                  <button type="button" class="seg-btn ${docLang === 'js' ? 'active' : ''}" data-lang="js">JavaScript</button>
+                  <button type="button" class="seg-btn ${docLang === 'python' ? 'active' : ''}" data-lang="python">Python</button>
+                  <button type="button" class="seg-btn ${docLang === 'sse' ? 'active' : ''}" data-lang="sse">SSE</button>
+                  <button type="button" class="seg-btn ${docLang === 'llm' ? 'active' : ''}" data-lang="llm">LLM / MCP</button>
                 </div>
-                ${
-                  lastPlaygroundRes
-                    ? `
-                  <div class="playground-meta">
-                    <span>HTTP ${lastPlaygroundRes.status}</span>
-                    <span>耗时 ${lastPlaygroundRes.latencyMs} ms</span>
-                    ${
-                      lastPlaygroundRes.headers['x-ratelimit-remaining']
-                        ? `<span>剩余配额 ${lastPlaygroundRes.headers['x-ratelimit-remaining']}</span>`
-                        : ''
-                    }
-                    ${
-                      lastPlaygroundRes.headers['x-server-tps']
-                        ? `<span>TPS ${lastPlaygroundRes.headers['x-server-tps']}</span>`
-                        : ''
-                    }
-                  </div>
-                  <pre class="code-box" style="max-height:190px;"><code>${escapeHtml(
-                    typeof lastPlaygroundRes.data === 'string'
-                      ? lastPlaygroundRes.data
-                      : JSON.stringify(lastPlaygroundRes.data, null, 2)
-                  )}</code></pre>`
-                    : `<div class="brand-sub">点击上方按钮可直接在浏览器中发起真实 API 请求并查看响应头与 JSON。</div>`
-                }
               </div>
 
-              <div style="margin-top: 16px;">
-                <strong style="font-size:13.5px;">支持端点一览</strong>
+              <pre class="code-block"><code>${escapeHtml(snippet)}</code></pre>
+
+              <div class="playground-bar">
+                <span style="font-size:13px; font-weight:650;">当前选中面：<span class="mono">${selectedFace.toUpperCase()}</span></span>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" class="btn btn-sm" id="btnTestGet">${ICONS.play}<span>测试 GET</span></button>
+                  ${
+                    isOut
+                      ? caps?.pulse !== false
+                        ? `<button type="button" class="btn btn-sm btn-output" id="btnTestPulse">${ICONS.pulse}<span>500ms 脉冲</span></button>`
+                        : ''
+                      : `<button type="button" class="btn btn-sm btn-primary" id="btnTestRaw">测试 ?format=raw</button>`
+                  }
+                </div>
+              </div>
+
+              ${
+                lastPlaygroundRes
+                  ? `
+                <div class="mono" style="display:flex; flex-wrap:wrap; gap:10px; font-size:11.5px; color:var(--text-secondary); margin-bottom:8px;">
+                  <span class="pill ${lastPlaygroundRes.ok ? 'pill-ok' : 'pill-danger'}">HTTP ${lastPlaygroundRes.status}</span>
+                  <span>${lastPlaygroundRes.latencyMs} ms</span>
+                  ${lastPlaygroundRes.headers['x-ratelimit-remaining'] ? `<span>剩余配额 ${lastPlaygroundRes.headers['x-ratelimit-remaining']}</span>` : ''}
+                  ${lastPlaygroundRes.headers['x-server-tps'] ? `<span>TPS ${lastPlaygroundRes.headers['x-server-tps']}</span>` : ''}
+                </div>
+                <pre class="code-block" style="max-height:190px;"><code>${escapeHtml(
+                  typeof lastPlaygroundRes.data === 'string'
+                    ? lastPlaygroundRes.data
+                    : JSON.stringify(lastPlaygroundRes.data, null, 2)
+                )}</code></pre>`
+                  : `<div class="card-sub">点击上方按钮可直接向你的服务器发起真实请求并检查响应头与 JSON。</div>`
+              }
+
+              <div style="margin-top:18px;">
+                <div class="card-title" style="font-size:13.5px; margin-bottom:4px;">完整端点清单</div>
                 ${renderEndpointCatalog(b)}
-              </div>
-
-              <div class="wiring-tip">
-                <strong>💡 游戏内红石接线提示：</strong><br/>
-                ${
-                  isOut
-                    ? '在 APIBlock 的任意面紧贴放置 <strong>红石粉 (Redstone Dust)</strong>，即可精确输出 <strong>0–15</strong> 独立模拟强度（并可继续驱动比较器、中继器、活塞等）；紧贴放置红石灯、铁门、活板门也会直接响应开关状态。'
-                    : '将红石粉、中继器、比较器、红石块、拉杆或按钮直接接入 APIBlock 的任意面，即可独立读取该面收到的 <strong>0–15</strong> 精确红石强度。'
-                }
               </div>
             </section>
           </div>
@@ -528,200 +613,226 @@ function initBlockWorkspace(blockId: string, token: string) {
       </div>`;
 
     bindWorkspaceEvents();
-    drawSnapshotCanvas(snapshot);
+    drawSnapshotToCanvas(snapshot);
   }
 
-  function renderSensorsAndCamPanel(
+  function renderFaceTile(b: BlockInfo, face: FaceName, isSelected: boolean): string {
+    const meta = FACE_META[face];
+    const power = b.faces[face] ?? 0;
+    const isOut = b.mode === 'OUTPUT';
+    const activeCls = power > 0 ? (isOut ? 'active-out' : 'active-in') : '';
+
+    if (isOut) {
+      const analog = b.capabilities?.analogSignal !== false;
+      const canPulse = b.capabilities?.pulse !== false;
+      const pct = Math.round((power / 15) * 100);
+      return `
+        <div class="face-tile ${activeCls} ${isSelected ? 'selected' : ''}" data-select-face="${face}">
+          <div class="face-top">
+            <div class="face-label-group">
+              <span class="face-code">${meta.label}</span>
+              <span class="face-zh">${meta.zh}</span>
+              <span class="face-axis">${meta.axis}</span>
+            </div>
+            <div class="face-num ${power > 0 ? 'out' : 'zero'}">${analog ? power : power > 0 ? 'ON' : 'OFF'}</div>
+          </div>
+          ${
+            analog
+              ? `<input type="range" min="0" max="15" value="${power}" class="apple-slider"
+                   style="background:linear-gradient(90deg, var(--accent-out) ${pct}%, var(--slider-track) ${pct}%);"
+                   data-slider-face="${face}" />`
+              : `<div class="card-sub" style="margin:6px 0 12px;">木制仅支持开关（石制解锁 0-15）</div>`
+          }
+          <div class="face-actions">
+            ${
+              analog
+                ? `<div class="preset-pills">
+                    <button type="button" class="btn btn-xs" data-preset-face="${face}" data-val="0">0</button>
+                    <button type="button" class="btn btn-xs" data-preset-face="${face}" data-val="1">1</button>
+                    <button type="button" class="btn btn-xs" data-preset-face="${face}" data-val="8">8</button>
+                    <button type="button" class="btn btn-xs" data-preset-face="${face}" data-val="15">15</button>
+                  </div>`
+                : `<span class="card-sub mono" style="font-size:11px;">BINARY</span>`
+            }
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${canPulse ? `<button type="button" class="btn btn-xs" data-pulse-face="${face}" title="发送 500ms 脉冲">${ICONS.pulse}</button>` : ''}
+              <button type="button" class="ios-switch ${power > 0 ? 'on' : ''}" data-toggle-face="${face}" aria-label="Toggle ${meta.label}"></button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    const cells = Array.from({ length: 15 }, (_, idx) => `<div class="led-cell ${idx < power ? 'lit' : ''}"></div>`).join('');
+    return `
+      <div class="face-tile ${activeCls} ${isSelected ? 'selected' : ''}" data-select-face="${face}">
+        <div class="face-top">
+          <div class="face-label-group">
+            <span class="face-code">${meta.label}</span>
+            <span class="face-zh">${meta.zh}</span>
+            <span class="face-axis">${meta.axis}</span>
+          </div>
+          <div class="face-num ${power > 0 ? 'in' : 'zero'}">${power}</div>
+        </div>
+        <div class="led-meter">${cells}</div>
+        <div class="face-actions">
+          <span class="card-sub">${power > 0 ? `正在接收 (${power}/15)` : '无输入信号'}</span>
+          <span class="mono card-sub">${Math.round((power / 15) * 100)}%</span>
+        </div>
+      </div>`;
+  }
+
+  function renderVisualTelemetryCard(
     b: BlockInfo,
     s: SensorData | null,
     snap: SnapshotData | null,
+    sc: ScanData | null,
+    sliceY: number,
     face: FaceName,
     loadingSnap: boolean,
+    loadingScan: boolean,
     tok: string
   ): string {
     const caps = b.capabilities;
     const canSensors = caps ? caps.basicSensors : true;
+    const canScan = caps ? caps.localScan : true;
     const canCam = caps ? caps.voxelCamera : true;
     const canChunk = caps ? caps.chunkLeaseMaxSec > 0 : true;
     const svgUrl = `/api/v1/blocks/${encodeURIComponent(b.id)}/snapshot?face=${face}&format=svg&token=${encodeURIComponent(tok)}`;
+
     return `
-      <section class="panel">
-        <div class="panel-head">
-          <h2>环境感知与体素摄像头 (Sensors & Voxel Cam)</h2>
-          <div class="bulk-bar">
-            ${canSensors ? `<button class="btn btn-xs btn-ghost" id="btnRefreshSensors">刷新传感</button>` : `<span class="pill pill-warn">石制解锁传感</span>`}
-            ${canChunk ? `<button class="btn btn-xs btn-ghost" id="btnRenewChunk">续租区块 ${Math.min(30, caps?.chunkLeaseMaxSec ?? 30)}s</button>` : `<span class="pill pill-warn">钻石解锁区块加载</span>`}
-            ${canCam ? `<button class="btn btn-xs btn-primary" id="btnTakeSnapshot">${loadingSnap ? '射线渲染中...' : `拍摄 ${face.toUpperCase()} 视野`}</button>` : `<span class="pill pill-warn">钻石解锁体素相机</span>`}
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            ${ICONS.radar}
+            <h2 class="card-title">空间感知与可视化检视</h2>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            ${canSensors ? `<button type="button" class="btn btn-sm" id="btnRefreshSensors">${ICONS.refresh}<span>传感</span></button>` : `<span class="pill pill-neutral">石制解锁传感</span>`}
+            ${canChunk ? `<button type="button" class="btn btn-sm" id="btnRenewChunk">续租区块</button>` : `<span class="pill pill-neutral">钻石解锁区块</span>`}
           </div>
         </div>
 
         ${
           s && s.environment && s.light
             ? `
-          <div class="sensor-pills">
-            <span class="sensor-pill">🌍 ${escapeHtml(s.environment.biome)}</span>
-            <span class="sensor-pill">${s.environment.isDay ? '☀️ 白天' : '🌙 夜晚'} (${s.environment.time})</span>
-            <span class="sensor-pill">🌤 ${escapeHtml(s.environment.weather)}</span>
-            <span class="sensor-pill">💡 光照 ${s.light.level} (天 ${s.light.sky} / 块 ${s.light.block})</span>
+          <div class="telemetry-grid">
+            <div class="metric-pill">
+              <div class="metric-pill-k">Biome</div>
+              <div class="metric-pill-v mono" style="font-size:12.5px;">${escapeHtml(s.environment.biome)}</div>
+            </div>
+            <div class="metric-pill">
+              <div class="metric-pill-k">Time / Weather</div>
+              <div class="metric-pill-v mono" style="font-size:12.5px;">${s.environment.isDay ? 'DAY' : 'NIGHT'} · ${escapeHtml(s.environment.weather)}</div>
+            </div>
+            <div class="metric-pill">
+              <div class="metric-pill-k">Light Level</div>
+              <div class="metric-pill-v mono" style="font-size:12.5px;">${s.light.level} (Sky ${s.light.sky} / Blk ${s.light.block})</div>
+            </div>
             ${
               s.radar
-                ? `<span class="sensor-pill">📡 雷达(${s.radar.radius}m): 玩家 ${s.radar.players} · 生物 ${s.radar.mobs}</span>`
+                ? `<div class="metric-pill">
+                    <div class="metric-pill-k">Radar (${s.radar.radius}m)</div>
+                    <div class="metric-pill-v mono" style="font-size:12.5px;">Players ${s.radar.players} · Mobs ${s.radar.mobs}</div>
+                  </div>`
                 : ''
             }
           </div>
           ${
             s.neighbors
-              ? `<div class="neighbor-grid">
+              ? `<div class="neighbor-list">
                   ${FACES.map((f) => {
                     const n = s.neighbors![f];
                     const cont = n?.container
-                      ? ` · 📦 ${Math.round(n.container.fillRatio * 100)}% (比较器 ${n.container.comparatorSignal})`
+                      ? ` · ${Math.round(n.container.fillRatio * 100)}% (C:${n.container.comparatorSignal})`
                       : '';
-                    return `<div class="neighbor-chip ${f === face ? 'is-selected' : ''}">
-                      <span class="mono" style="color:var(--text-muted);">${f.toUpperCase()}</span>
+                    return `<div class="neighbor-row ${f === face ? 'active' : ''}">
+                      <span class="mono" style="color:var(--text-tertiary); font-weight:700;">${f.toUpperCase()}</span>
                       <span class="mono" style="font-size:11.5px;">${escapeHtml(n ? n.material : 'UNKNOWN')}${cont}</span>
                     </div>`;
                   }).join('')}
                 </div>`
               : ''
           }`
-            : `<div class="brand-sub">点击「刷新传感」读取光照、天气、6 面邻接方块信息、箱子满载率与生物雷达。</div>`
+            : `<div class="card-sub" style="margin-bottom:10px;">${canSensors ? '点击「传感」读取当前光照、天气、群系、6 面邻接容器填充率与实体雷达。' : '当前等级不支持世界传感，升级至石制及以上解锁。'}</div>`
         }
 
-        <div class="cam-box">
-          ${
-            snap
-              ? `<div class="cam-preview-wrap">
-                  <canvas id="voxelCamCanvas" class="cam-canvas"></canvas>
-                  <div class="cam-meta mono">
-                    <div>方向: ${snap.face.toUpperCase()} · 分辨率 ${snap.width}×${snap.height} · 耗时 ${snap.renderMs}ms</div>
-                    <div>准星目标: ${escapeHtml(snap.centerMaterial)} (${snap.centerDistance}m)</div>
-                    <div style="margin-top:6px;">
-                      <a class="btn btn-xs btn-ghost" href="${svgUrl}" target="_blank" rel="noopener">在新标签打开 SVG (供 LLM/网页直接读取)</a>
-                    </div>
-                  </div>
-                </div>`
-              : `<div class="brand-sub">点击「拍摄 ${face.toUpperCase()} 视野」执行防透视体素射线抓拍（仅渲染可见表面，受冷却与 TPS 保护）。</div>`
-          }
+        <div class="vis-split">
+          <div class="vis-box">
+            <div class="vis-box-head">
+              <span style="display:flex; align-items:center; gap:6px; font-weight:650; font-size:13px;">${ICONS.camera}体素摄像头 (${face.toUpperCase()})</span>
+              ${
+                canCam
+                  ? `<button type="button" class="btn btn-xs btn-primary" id="btnTakeSnapshot">${loadingSnap ? '渲染中...' : '拍摄'}</button>`
+                  : `<span class="pill pill-neutral">钻石解锁</span>`
+              }
+            </div>
+            ${
+              snap
+                ? `<canvas id="voxelCamCanvas" class="cam-canvas"></canvas>
+                   <div class="card-sub mono" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px;">
+                     <span>${escapeHtml(snap.centerMaterial)} (${snap.centerDistance}m) · ${snap.renderMs}ms</span>
+                     ${!demoMode ? `<a class="btn btn-xs" href="${svgUrl}" target="_blank" rel="noopener">SVG</a>` : ''}
+                   </div>`
+                : `<div class="card-sub" style="padding:26px 8px; text-align:center;">点击「拍摄」渲染当前选中面防透视视线画面</div>`
+            }
+          </div>
+
+          <div class="vis-box">
+            <div class="vis-box-head">
+              <span style="display:flex; align-items:center; gap:6px; font-weight:650; font-size:13px;">${ICONS.layers}3D 周边分层切片</span>
+              ${
+                canScan
+                  ? `<button type="button" class="btn btn-xs" id="btnRunScan">${loadingScan ? '扫描中...' : '扫描周围'}</button>`
+                  : `<span class="pill pill-neutral">钻石解锁</span>`
+              }
+            </div>
+            ${renderScanSliceMap(sc, sliceY)}
+          </div>
         </div>
       </section>`;
-  }
-
-  function renderFaceCard(b: BlockInfo, face: FaceName, isSelected: boolean): string {
-    const meta = FACE_META[face];
-    const power = b.faces[face] ?? 0;
-    const isOut = b.mode === 'OUTPUT';
-    const activeCls = power > 0 ? (isOut ? 'active-output' : 'active-input') : '';
-
-    if (isOut) {
-      const analog = b.capabilities?.analogSignal !== false;
-      const canPulse = b.capabilities?.pulse !== false;
-      return `
-        <div class="face-card ${activeCls} ${isSelected ? 'is-selected' : ''}" data-select-face="${face}">
-          <div class="face-head">
-            <div class="face-title">
-              <span class="face-name">${meta.label}</span>
-              <span class="face-zh">${meta.zh}</span>
-              <span class="face-axis">${meta.axis}</span>
-            </div>
-            <div class="power-readout ${power > 0 ? 'out-on' : 'is-zero'}">${analog ? power : power > 0 ? 'ON' : 'OFF'}</div>
-          </div>
-          ${
-            analog
-              ? `<div class="slider-row">
-                  <input type="range" min="0" max="15" value="${power}" class="power-slider" data-slider-face="${face}" />
-                </div>`
-              : `<div class="brand-sub" style="margin-bottom:10px;">木制等级仅支持开关 (升级至石制解锁 0–15 强度)</div>`
-          }
-          <div class="face-controls">
-            ${
-              analog
-                ? `<div class="preset-group">
-                    <button class="btn btn-xs btn-ghost" data-preset-face="${face}" data-val="0">关</button>
-                    <button class="btn btn-xs btn-ghost" data-preset-face="${face}" data-val="1">1</button>
-                    <button class="btn btn-xs btn-ghost" data-preset-face="${face}" data-val="8">8</button>
-                    <button class="btn btn-xs btn-ghost" data-preset-face="${face}" data-val="15">15</button>
-                  </div>`
-                : `<span class="brand-sub">二进制输出</span>`
-            }
-            <div class="preset-group">
-              <button class="btn btn-xs ${power > 0 ? 'btn-output' : 'btn-ghost'}" data-toggle-face="${face}">${power > 0 ? 'ON' : 'OFF'}</button>
-              ${canPulse ? `<button class="btn btn-xs btn-ghost" data-pulse-face="${face}" title="输出 500ms 脉冲">脉冲</button>` : ''}
-            </div>
-          </div>
-        </div>`;
-    }
-
-    const segs = Array.from({ length: 15 }, (_, idx) => {
-      const lit = idx < power ? 'lit-in' : '';
-      return `<div class="led-seg ${lit}"></div>`;
-    }).join('');
-
-    return `
-      <div class="face-card ${activeCls} ${isSelected ? 'is-selected' : ''}" data-select-face="${face}">
-        <div class="face-head">
-          <div class="face-title">
-            <span class="face-name">${meta.label}</span>
-            <span class="face-zh">${meta.zh}</span>
-            <span class="face-axis">${meta.axis}</span>
-          </div>
-          <div class="power-readout ${power > 0 ? 'in-on' : 'is-zero'}">${power}</div>
-        </div>
-        <div class="led-bar">${segs}</div>
-        <div class="face-controls">
-          <span class="brand-sub">${power > 0 ? `正在接收信号 (强度 ${power}/15)` : '无输入信号'}</span>
-          <span class="mono" style="font-size:11px; color:var(--text-muted);">${Math.round((power / 15) * 100)}%</span>
-        </div>
-      </div>`;
   }
 
   function bindWorkspaceEvents() {
     if (!block) return;
     const b = block;
 
-    // Cube click
-    appEl.querySelectorAll<HTMLElement>('[data-face]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const f = el.dataset.face as FaceName;
-        selectedFace = f;
-        if (b.mode === 'OUTPUT') {
-          const nextPower = (b.faces[f] ?? 0) > 0 ? 0 : lastNonZero[f] || 15;
-          void sendPower(f, nextPower);
-        } else {
-          render();
-        }
-      });
+    bindThemeSwitcher(appEl);
+
+    cleanupCube = bindCube3D(orbit, (face) => {
+      selectedFace = face;
+      if (b.mode === 'OUTPUT') {
+        const next = (b.faces[face] ?? 0) > 0 ? 0 : lastNonZero[face] || 15;
+        void sendPower(face, next);
+      } else {
+        render();
+      }
     });
 
-    // Face card selection
     appEl.querySelectorAll<HTMLElement>('[data-select-face]').forEach((el) => {
       el.addEventListener('click', (e) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('button') || target.closest('input')) return;
+        const t = e.target as HTMLElement;
+        if (t.closest('button') || t.closest('input')) return;
         selectedFace = el.dataset.selectFace as FaceName;
         render();
       });
     });
 
-    // Sliders (smooth debounced API calls)
     appEl.querySelectorAll<HTMLInputElement>('[data-slider-face]').forEach((input) => {
       input.addEventListener('input', () => {
         const f = input.dataset.sliderFace as FaceName;
         const val = Number(input.value);
         selectedFace = f;
         b.faces[f] = val;
-        const card = input.closest('.face-card');
-        const readout = card?.querySelector('.power-readout');
-        if (readout) readout.textContent = String(val);
+        const pct = Math.round((val / 15) * 100);
+        input.style.background = `linear-gradient(90deg, var(--accent-out) ${pct}%, var(--slider-track) ${pct}%)`;
+        const numEl = input.closest('.face-tile')?.querySelector('.face-num');
+        if (numEl) numEl.textContent = String(val);
 
         window.clearTimeout(sliderDebounce[f]);
-        sliderDebounce[f] = window.setTimeout(() => {
-          void sendPower(f, val);
-        }, 65);
+        sliderDebounce[f] = window.setTimeout(() => void sendPower(f, val), 60);
       });
     });
 
-    // Presets
     appEl.querySelectorAll<HTMLButtonElement>('[data-preset-face]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const f = btn.dataset.presetFace as FaceName;
@@ -730,7 +841,6 @@ function initBlockWorkspace(blockId: string, token: string) {
       });
     });
 
-    // Toggle
     appEl.querySelectorAll<HTMLButtonElement>('[data-toggle-face]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const f = btn.dataset.toggleFace as FaceName;
@@ -740,23 +850,33 @@ function initBlockWorkspace(blockId: string, token: string) {
       });
     });
 
-    // Pulse
     appEl.querySelectorAll<HTMLButtonElement>('[data-pulse-face]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const f = btn.dataset.pulseFace as FaceName;
         selectedFace = f;
         void sendPower(f, lastNonZero[f] || 15, 500);
-        showToast(`${f.toUpperCase()} 已发送 500ms 脉冲信号`);
+        showToast(`${f.toUpperCase()} 已发送 500ms 脉冲`);
+      });
+    });
+
+    appEl.querySelectorAll<HTMLButtonElement>('[data-slice-y]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSliceY = Number(btn.dataset.sliceY);
+        render();
       });
     });
 
     document.getElementById('btnAllOn')?.addEventListener('click', () => void sendBulkPower(15));
     document.getElementById('btnAllOff')?.addEventListener('click', () => void sendBulkPower(0));
     document.getElementById('btnRefreshInput')?.addEventListener('click', async () => {
+      if (demoMode) {
+        showToast('演示模式数据已是最新');
+        return;
+      }
       const res = await fetchBlock(b.id, token);
       if (res.ok) {
         applyIncomingState(res.data);
-        showToast('已刷新最新红石输入状态');
+        showToast('已刷新输入状态');
       }
     });
 
@@ -768,12 +888,16 @@ function initBlockWorkspace(blockId: string, token: string) {
     document.getElementById('btnRename')?.addEventListener('click', async () => {
       const next = window.prompt('输入新的方块名称：', b.label || b.id);
       if (next === null) return;
+      if (demoMode) {
+        b.label = next.trim() || b.id;
+        render();
+        showToast('已重命名 (演示模式)');
+        return;
+      }
       const res = await updateBlockLabel(b.id, token, next.trim());
       if (res.ok) {
         applyIncomingState(res.data);
         showToast('名称已更新');
-      } else {
-        showToast('更新名称失败');
       }
     });
 
@@ -783,29 +907,50 @@ function initBlockWorkspace(blockId: string, token: string) {
     });
 
     document.getElementById('btnCopyCode')?.addEventListener('click', async () => {
-      const code = buildApiSnippets(b, token, maskToken, selectedFace, docLang);
-      await navigator.clipboard.writeText(code);
-      showToast('已复制 API 示例代码');
+      await navigator.clipboard.writeText(buildApiSnippets(b, token, maskToken, selectedFace, docLang));
+      showToast('已复制示例代码');
     });
 
-    appEl.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        docLang = tab.dataset.lang as DocLang;
+    appEl.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        docLang = btn.dataset.lang as DocLang;
         render();
       });
     });
 
     document.getElementById('btnTestGet')?.addEventListener('click', async () => {
+      if (demoMode) {
+        lastPlaygroundRes = {
+          status: 200,
+          ok: true,
+          latencyMs: 14,
+          headers: { 'x-ratelimit-remaining': '39', 'x-server-tps': '20.0' },
+          data: b,
+          rawText: JSON.stringify(b),
+        };
+        render();
+        return;
+      }
       lastPlaygroundRes = await fetchBlock(b.id, token);
       if (lastPlaygroundRes.ok) applyIncomingState(lastPlaygroundRes.data as BlockInfo);
       else render();
     });
 
     document.getElementById('btnTestPulse')?.addEventListener('click', async () => {
-      lastPlaygroundRes = await setFacePower(b.id, token, selectedFace, {
-        power: 15,
-        durationMs: 500,
-      });
+      if (demoMode) {
+        void sendPower(selectedFace, 15, 500);
+        lastPlaygroundRes = {
+          status: 200,
+          ok: true,
+          latencyMs: 16,
+          headers: { 'x-ratelimit-remaining': '38', 'x-server-tps': '20.0' },
+          data: b,
+          rawText: JSON.stringify(b),
+        };
+        render();
+        return;
+      }
+      lastPlaygroundRes = await setFacePower(b.id, token, selectedFace, { power: 15, durationMs: 500 });
       if (lastPlaygroundRes.ok) applyIncomingState(lastPlaygroundRes.data as BlockInfo);
       else render();
     });
@@ -817,24 +962,27 @@ function initBlockWorkspace(blockId: string, token: string) {
       render();
     });
 
-    document.getElementById('btnRefreshSensors')?.addEventListener('click', async () => {
-      await loadSensors();
-      showToast('环境传感器数据已刷新');
+    document.getElementById('btnRefreshSensors')?.addEventListener('click', () => {
+      void loadSensors();
+      showToast('已刷新环境传感数据');
     });
-
-    document.getElementById('btnTakeSnapshot')?.addEventListener('click', () => {
-      void takeSnapshot(selectedFace);
-    });
+    document.getElementById('btnTakeSnapshot')?.addEventListener('click', () => void takeSnapshot(selectedFace));
+    document.getElementById('btnRunScan')?.addEventListener('click', () => void loadScan());
 
     const handleWake = async () => {
+      if (demoMode) {
+        showToast('演示模式：已模拟续租区块 30 秒');
+        return;
+      }
       const res = await wakeBlockChunk(b.id, token, 30);
       if (res.ok) {
-        showToast('已临时加载区块 (30 秒租约)');
+        showToast('已临时唤醒区块 (30 秒租约)');
         const fresh = await fetchBlock(b.id, token);
         if (fresh.ok) applyIncomingState(fresh.data);
         void loadSensors();
       } else {
-        showToast(`唤醒区块失败 (${res.status})`);
+        const errObj = res.data as unknown as Record<string, unknown>;
+        showToast(String(errObj.error ?? `唤醒区块失败 (${res.status})`));
       }
     };
     document.getElementById('btnWakeChunk')?.addEventListener('click', () => void handleWake());
@@ -908,19 +1056,32 @@ function initAdminConsole(adminToken: string) {
     if (errorMsg) {
       appEl.innerHTML = `
         <div class="shell">
-          <div class="panel landing-card">
-            <h2 style="margin-top:0;">管理员认证失败</h2>
-            <p class="landing-sub">${escapeHtml(errorMsg)}</p>
-            <a href="/" class="btn btn-primary">返回首页</a>
+          <header class="nav-bar">
+            <div class="brand-group">
+              <div class="brand-emblem admin">${ICONS.shield}</div>
+              <div class="brand-meta"><h1 class="brand-title">APIBlock Fleet Console</h1></div>
+            </div>
+            <div class="nav-actions">${renderThemeSwitcher()}</div>
+          </header>
+          <div class="landing-wrap">
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom:8px;">管理员认证失败</h2>
+              <p class="card-sub" style="margin-bottom:18px;">${escapeHtml(errorMsg)}</p>
+              <a href="/" class="btn btn-primary">返回首页</a>
+            </div>
           </div>
         </div>`;
+      bindThemeSwitcher(appEl);
       return;
     }
+
     if (!overview) {
       appEl.innerHTML = `
         <div class="shell">
-          <div class="panel landing-card" style="text-align:center;">
-            <h2>正在加载管理员总控面板...</h2>
+          <div class="landing-wrap">
+            <div class="card" style="text-align:center; padding:40px;">
+              <h2 class="card-title">正在加载管理员总控面板...</h2>
+            </div>
           </div>
         </div>`;
       return;
@@ -928,6 +1089,7 @@ function initAdminConsole(adminToken: string) {
 
     const activeElId = document.activeElement?.id;
     appEl.innerHTML = renderAdminView(overview, filter, sseConnected);
+    bindThemeSwitcher(appEl);
 
     const searchInput = document.getElementById('adminSearch') as HTMLInputElement | null;
     if (activeElId === 'adminSearch' && searchInput) {

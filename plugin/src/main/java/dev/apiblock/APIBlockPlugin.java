@@ -187,10 +187,10 @@ public final class APIBlockPlugin extends JavaPlugin {
             for (int v : data.snapshotPowers()) {
                 if (v > maxP) maxP = v;
             }
-            String icon = data.getMode() == BlockMode.OUTPUT ? ChatColor.RED + "⚡" : ChatColor.AQUA + "📡";
+            String icon = data.getMode() == BlockMode.OUTPUT ? ChatColor.RED + "◆" : ChatColor.AQUA + "◈";
             String durPart;
             if (data.isInfiniteDurability()) {
-                durPart = ChatColor.LIGHT_PURPLE + "✦ ♾️ 无限耐久";
+                durPart = ChatColor.LIGHT_PURPLE + "∞ 无限耐久";
             } else {
                 int pct = (int) Math.round(data.getDurabilityRatio() * 100.0);
                 durPart = ItemFactory.formatDurabilityBar(data.getDurability(), data.getTier().getMaxDurability())

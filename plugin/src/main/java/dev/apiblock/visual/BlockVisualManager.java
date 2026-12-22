@@ -283,12 +283,80 @@ public final class BlockVisualManager {
         }
     }
 
+    /**
+     * Teleports existing 3D Display Entities smoothly when a piston or flying machine moves an APIBlock,
+     * avoiding entity destroy/respawn churn and keeping flying-machine telemetry flicker-free.
+     */
+    public void moveVisual(ApiBlockData data) {
+        if (!isDisplayApiReady() || data == null) return;
+        World world = Bukkit.getWorld(data.getWorld());
+        if (world == null || !world.isChunkLoaded(data.getChunkX(), data.getChunkZ())) {
+            removeVisual(data.getId());
+            return;
+        }
+        VisualBundle bundle = bundles.get(data.getId());
+        if (bundle == null || !isBundleAlive(bundle)) {
+            ensureVisual(data);
+            return;
+        }
+
+        Location baseLoc = new Location(world, data.getX(), data.getY(), data.getZ());
+        for (UUID uid : bundle.trimBands) {
+            if (uid != null) {
+                Entity ent = Bukkit.getEntity(uid);
+                if (ent != null && ent.isValid()) ent.teleport(baseLoc);
+            }
+        }
+        for (UUID uid : bundle.faceDisplays) {
+            if (uid != null) {
+                Entity ent = Bukkit.getEntity(uid);
+                if (ent != null && ent.isValid()) ent.teleport(baseLoc);
+            }
+        }
+        if (bundle.labelDisplay != null) {
+            Entity labelEnt = Bukkit.getEntity(bundle.labelDisplay);
+            if (labelEnt != null && labelEnt.isValid()) {
+                labelEnt.teleport(baseLoc.clone().add(0.5, 1.22, 0.5));
+            }
+        }
+        updateVisual(data);
+    }
+
+    /**
+     * Sweeps any stale visual entities left in loaded worlds after an ungraceful crash (e.g. kill -9).
+     */
+    public int purgeOrphanVisuals() {
+        int removed = 0;
+        for (World w : Bukkit.getWorlds()) {
+            for (Entity e : w.getEntities()) {
+                if (e.getScoreboardTags().contains("apiblock_visual")) {
+                    e.remove();
+                    removed++;
+                }
+            }
+        }
+        return removed;
+    }
+
     public void tickParticles() {
         if (!particlesEnabled || dustParticle == null) return;
         for (ApiBlockData data : repository.listAll()) {
             if (!data.isChunkLoaded() || !data.isEnabled() || data.isDepleted()) continue;
             World world = Bukkit.getWorld(data.getWorld());
             if (world == null || world.getPlayers().isEmpty()) continue;
+
+            // Distance culling: skip spawning particles when no player is within 24 blocks
+            boolean playerNear = false;
+            double bx = data.getX() + 0.5, by = data.getY() + 0.5, bz = data.getZ() + 0.5;
+            for (org.bukkit.entity.Player p : world.getPlayers()) {
+                Location pl = p.getLocation();
+                double dx = pl.getX() - bx, dy = pl.getY() - by, dz = pl.getZ() - bz;
+                if (dx * dx + dy * dy + dz * dz <= 576.0) { // 24^2
+                    playerNear = true;
+                    break;
+                }
+            }
+            if (!playerNear) continue;
 
             int[] powers = data.snapshotPowers();
             for (BlockFaceDir dir : BlockFaceDir.ALL) {

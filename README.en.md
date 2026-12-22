@@ -76,12 +76,14 @@ APIBlock ships with **two transport modes** out of the box—either standalone o
 
 | Tier | Yield | Durability (Ops) | Rate Limit (RPS / Burst) | Redstone Precision | Unlocked Capabilities | Base Block (Out / In) | Sneak+Right-Click Repair (+25%) |
 |---|---|---|---|---|---|---|---|
-| `WOOD` | **x2** | `1,500` | `2/s` (`4`) | ON / OFF (`0` or `15`) | Coords + 6-face binary I/O | Stripped Dark Oak / Stripped Oak Wood | Any Planks |
-| `STONE` | **x2** | `8,000` | `5/s` (`10`) | **0–15 Analog + Pulse** | + Basic Sensors (light, weather, time, biome) | Smooth Stone / Chiseled Stone Bricks | Cobblestone / Stone |
+| `WOOD` | **x2** | `1,500` | `2/s` (`4`) | ON / OFF (`0` or `15`) | Coords + 6-face binary I/O | Stripped Dark Oak / Stripped Spruce | Any Planks |
+| `STONE` | **x2** | `8,000` | `5/s` (`10`) | **0–15 Analog + Pulse** | + Basic Sensors (light, weather, time, biome) | Polished Andesite / Chiseled Stone Bricks | Cobblestone / Stone |
 | `IRON` | **x2** | `30,000` | `12/s` (`24`) | + Batch `/faces` | + **6-Face Neighbors & Container Fill** + **Piston Movable** | Iron Block / Chiseled Polished Blackstone | Iron Ingot |
-| `DIAMOND` | **x2** | `150,000` | `20/s` (`40`) | Full Redstone | + **3D Scan (`r<=2`)** + **Entity Radar** + **Voxel Cam (`32x22`)** + **Chunk Lease (`30s`)** | Diamond Block / Prismarine Bricks | Diamond |
-| `NETHERITE` | **x2** | `1,000,000` | `30/s` (`60`) | Full Redstone | + **3D Scan (`r<=3`)** + **Voxel Cam (`40x28`)** + **Chunk Lease (`120s`)** | Lodestone / Netherite Block | Netherite Ingot |
+| `DIAMOND` | **x2** | `150,000` | `20/s` (`40`) | Full Redstone | + **3D Scan (`r<=2`)** + **Entity Radar** + **Voxel Cam (`32x22`)** + **Chunk Lease (`30s`)** | Diamond Block / Dark Prismarine | Diamond |
+| `NETHERITE` | **x2** | `1,000,000` | `30/s` (`60`) | Full Redstone | + **3D Scan (`r<=3`)** + **Voxel Cam (`40x28`)** + **Chunk Lease (`120s`)** | Ancient Debris / Netherite Block | Netherite Ingot |
 | `ETERNAL` | **x2** | **Infinite** | `45/s` (`90`) | Full Redstone | All features maxed + **Voxel Cam (`48x32`)** + **Chunk Lease (`300s`)** | Gilded Blackstone / Sea Lantern | Never degrades |
+
+> See the living **[FEATURES.md](FEATURES.md)** for the complete feature matrix, piston physics details, and security architecture.
 
 > **Fast Durability Inspection & Zero-Loss Maintenance**:
 > 1. **Crosshair ActionBar HUD**: Look at any APIBlock within 6 blocks to see its tier, color-coded durability bar, and live max signal above your hotbar.

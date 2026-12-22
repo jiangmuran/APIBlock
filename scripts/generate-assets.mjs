@@ -772,7 +772,7 @@ function buildBlockAppearance() {
     { name: 'STONE', sub: 'Polished Andesite + Basalt', cube: { top: '#94a3b8', left: '#64748b', right: '#475569', stroke: '#334155' }, trim: '#334155', led: '#f97316' },
     { name: 'IRON', sub: 'Brushed Iron + Blackstone', cube: { top: '#e2e8f0', left: '#cbd5e1', right: '#94a3b8', stroke: '#475569' }, trim: '#1f2430', led: '#ff3b30' },
     { name: 'DIAMOND', sub: 'Diamond + Dark Prismarine', cube: { top: '#38bdf8', left: '#0ea5e9', right: '#0284c7', stroke: '#155e75' }, trim: '#134e4a', led: '#64d2ff' },
-    { name: 'NETHERITE', sub: 'Lodestone + Crying Obsidian', cube: { top: '#57534e', left: '#44403c', right: '#292524', stroke: '#7e22ce' }, trim: '#3b0764', led: '#c084fc' },
+    { name: 'NETHERITE', sub: 'Ancient Debris + Crying Obs', cube: { top: '#57534e', left: '#44403c', right: '#292524', stroke: '#7e22ce' }, trim: '#3b0764', led: '#c084fc' },
     { name: 'ETERNAL', sub: 'Gilded Blackstone + Gold Trim', cube: { top: '#272038', left: '#1a1529', right: '#110d1c', stroke: '#eab308' }, trim: '#ca8a04', led: '#f0abfc' },
   ];
 

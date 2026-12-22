@@ -54,10 +54,41 @@ export function renderCube3D(
       </div>
 
       <div class="cube3d-footer">
-        <span>拖拽任意角度旋转预览 6 个面</span>
-        <span class="mono">选中面: ${selectedFace.toUpperCase()} (${faces[selectedFace] ?? 0}/15)</span>
+        <span>拖拽任意角度旋转 · 按 1-6 选面 · Space 切换</span>
+        <span class="mono" id="cubeSelectedReadout">选中面: ${selectedFace.toUpperCase()} (${faces[selectedFace] ?? 0}/15)</span>
       </div>
     </div>`;
+}
+
+/**
+ * Surgically updates 3D cube face LEDs & values in-place at 60fps without rebuilding DOM or interrupting drag orbit.
+ */
+export function patchCube3DFaces(
+  mode: BlockMode,
+  faces: Record<FaceName, number>,
+  selectedFace: FaceName
+): void {
+  const isOut = mode === 'OUTPUT';
+  for (const face of FACE_ORDER) {
+    const faceEl = document.querySelector<HTMLElement>(`[data-cube-face="${face}"]`);
+    if (!faceEl) continue;
+    const val = faces[face] ?? 0;
+    const isLit = val > 0;
+    faceEl.classList.toggle('is-selected', selectedFace === face);
+    faceEl.title = `${face.toUpperCase()}: ${val}`;
+    const led = faceEl.querySelector<HTMLElement>('.cube3d-led');
+    if (led) {
+      led.classList.toggle('lit-out', isLit && isOut);
+      led.classList.toggle('lit-in', isLit && !isOut);
+      led.style.opacity = isLit ? (0.45 + (val / 15) * 0.55).toFixed(2) : '1';
+    }
+    const valEl = faceEl.querySelector<HTMLElement>('.cube3d-face-val');
+    if (valEl) valEl.textContent = String(val);
+  }
+  const readout = document.getElementById('cubeSelectedReadout');
+  if (readout) {
+    readout.textContent = `选中面: ${selectedFace.toUpperCase()} (${faces[selectedFace] ?? 0}/15)`;
+  }
 }
 
 export function bindCube3D(

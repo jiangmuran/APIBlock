@@ -438,4 +438,31 @@ public final class RedstoneEngine {
             }
         }
     }
+
+    /**
+     * Cleans up adjacent redstone dust/lamps left behind after a piston pushes an Output APIBlock away.
+     */
+    public void refreshOldNeighbors(String worldName, int oldX, int oldY, int oldZ) {
+        World world = Bukkit.getWorld(worldName);
+        if (world == null || !world.isChunkLoaded(oldX >> 4, oldZ >> 4)) return;
+        Block oldCore = world.getBlockAt(oldX, oldY, oldZ);
+        for (BlockFaceDir dir : BlockFaceDir.ALL) {
+            Block neighbor = oldCore.getRelative(dir.getBukkitFace());
+            Material type = neighbor.getType();
+            BlockData bd = neighbor.getBlockData();
+            if (type == Material.REDSTONE_WIRE && bd instanceof AnaloguePowerable) {
+                AnaloguePowerable wire = (AnaloguePowerable) bd;
+                if (wire.getPower() > 0) {
+                    wire.setPower(0);
+                    neighbor.setBlockData(wire, true);
+                }
+            } else if (type == Material.REDSTONE_LAMP && bd instanceof Lightable) {
+                Lightable lamp = (Lightable) bd;
+                if (lamp.isLit()) {
+                    lamp.setLit(false);
+                    neighbor.setBlockData(lamp, true);
+                }
+            }
+        }
+    }
 }

@@ -21,26 +21,26 @@
       })();
     </script>
     <script type="module">
-(function(){const s=document.createElement("link").relList;if(s&&s.supports&&s.supports("modulepreload"))return;for(const i of document.querySelectorAll('link[rel="modulepreload"]'))e(i);new MutationObserver(i=>{for(const c of i)if(c.type==="childList")for(const r of c.addedNodes)r.tagName==="LINK"&&r.rel==="modulepreload"&&e(r)}).observe(document,{childList:!0,subtree:!0});function a(i){const c={};return i.integrity&&(c.integrity=i.integrity),i.referrerPolicy&&(c.referrerPolicy=i.referrerPolicy),i.crossOrigin==="use-credentials"?c.credentials="include":i.crossOrigin==="anonymous"?c.credentials="omit":c.credentials="same-origin",c}function e(i){if(i.ep)return;i.ep=!0;const c=a(i);fetch(i.href,c)}})();async function M(t,s={}){const a=performance.now(),e={Accept:"application/json"};s.token&&(e.Authorization=`Bearer ${s.token}`);let i;s.body!==void 0&&(e["Content-Type"]="application/json",i=typeof s.body=="string"?s.body:JSON.stringify(s.body));const c=await fetch(t,{method:s.method??"GET",headers:e,body:i}),r=Math.round(performance.now()-a),o=await c.text();let p=o;try{p=o?JSON.parse(o):{}}catch{}const d={};return c.headers.forEach(($,w)=>{d[w.toLowerCase()]=$}),{status:c.status,ok:c.ok,latencyMs:r,headers:d,data:p,rawText:o}}function Q(t,s){return M(`/api/v1/blocks/${encodeURIComponent(t)}`,{token:s})}function dt(t,s,a,e){return M(`/api/v1/blocks/${encodeURIComponent(t)}/faces/${a}`,{method:"POST",token:s,body:e})}function Ct(t,s,a){return M(`/api/v1/blocks/${encodeURIComponent(t)}/faces`,{method:"POST",token:s,body:{faces:a}})}function Ot(t,s,a){return M(`/api/v1/blocks/${encodeURIComponent(t)}`,{method:"PATCH",token:s,body:{label:a}})}function It(t){return M("/api/v1/admin/blocks",{token:t})}function Mt(t,s,a,e){return a==="delete"?M(`/api/v1/admin/blocks/${encodeURIComponent(s)}`,{method:"DELETE",token:t}):M(`/api/v1/admin/blocks/${encodeURIComponent(s)}/${a}`,{method:"POST",token:t,body:{}})}function Pt(){return M("/api/v1/health")}function Bt(t,s){return M(`/api/v1/blocks/${encodeURIComponent(t)}/sensors`,{token:s})}function Rt(t,s,a){return M(`/api/v1/blocks/${encodeURIComponent(t)}/snapshot?face=${a}&width=40&height=28`,{token:s})}function Dt(t,s,a=2){return M(`/api/v1/blocks/${encodeURIComponent(t)}/scan?radius=${a}`,{token:s})}function Nt(t,s,a=30){return M(`/api/v1/blocks/${encodeURIComponent(t)}/chunk`,{method:"POST",token:s,body:{keepLoadedSeconds:a}})}const b={cube:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20.5 7.4v9.2L12 21.5 3.5 16.6V7.4L12 2.5Z"/><path d="M12 12.2 20.5 7.4"/><path d="M12 12.2 3.5 7.4"/><path d="M12 12.2v9.3"/></svg>',signalOut:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5h6.5L10 22l9.5-11.5H13L13 2Z"/></svg>',signalIn:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',sun:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>',moon:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>',monitor:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',copy:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',camera:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.4-2h4.2l1.4 2h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>',layers:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 8 12 13 3 8 12 3"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>',radar:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.4 5.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',shield:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 19.5 5.5v6c0 4.8-3.2 8.7-7.5 10-4.3-1.3-7.5-5.2-7.5-10v-6L12 2.5Z"/></svg>',terminal:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg>',refresh:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',edit:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z"/></svg>',pulse:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4l2.5-6.5 4 13 2.5-6.5h6"/></svg>',power:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v8.5"/><path d="M6.8 6.4a8 8 0 1 0 10.4 0"/></svg>',lock:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>',eye:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>',external:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>',rotate:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/></svg>',play:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>'},yt="apiblock_theme";function et(){try{const t=localStorage.getItem(yt);if(t==="light"||t==="dark"||t==="auto")return t}catch{}return"auto"}function Ut(t){return t==="light"||t==="dark"?t:window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}function st(t){try{localStorage.setItem(yt,t)}catch{}const s=Ut(t);document.documentElement.setAttribute("data-theme",s)}function zt(){st(et()),window.matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{et()==="auto"&&st("auto")})}function X(){const t=et();return`
+(function(){const a=document.createElement("link").relList;if(a&&a.supports&&a.supports("modulepreload"))return;for(const i of document.querySelectorAll('link[rel="modulepreload"]'))s(i);new MutationObserver(i=>{for(const c of i)if(c.type==="childList")for(const r of c.addedNodes)r.tagName==="LINK"&&r.rel==="modulepreload"&&s(r)}).observe(document,{childList:!0,subtree:!0});function n(i){const c={};return i.integrity&&(c.integrity=i.integrity),i.referrerPolicy&&(c.referrerPolicy=i.referrerPolicy),i.crossOrigin==="use-credentials"?c.credentials="include":i.crossOrigin==="anonymous"?c.credentials="omit":c.credentials="same-origin",c}function s(i){if(i.ep)return;i.ep=!0;const c=n(i);fetch(i.href,c)}})();async function D(t,a={}){const n=performance.now(),s={Accept:"application/json"};a.token&&(s.Authorization=`Bearer ${a.token}`);let i;a.body!==void 0&&(s["Content-Type"]="application/json",i=typeof a.body=="string"?a.body:JSON.stringify(a.body));const c=await fetch(t,{method:a.method??"GET",headers:s,body:i}),r=Math.round(performance.now()-n),o=await c.text();let u=o;try{u=o?JSON.parse(o):{}}catch{}const d={};return c.headers.forEach((b,T)=>{d[T.toLowerCase()]=b}),{status:c.status,ok:c.ok,latencyMs:r,headers:d,data:u,rawText:o}}function tt(t,a){return D(`/api/v1/blocks/${encodeURIComponent(t)}`,{token:a})}function dt(t,a,n,s){return D(`/api/v1/blocks/${encodeURIComponent(t)}/faces/${n}`,{method:"POST",token:a,body:s})}function Mt(t,a,n){return D(`/api/v1/blocks/${encodeURIComponent(t)}/faces`,{method:"POST",token:a,body:{faces:n}})}function Bt(t,a,n){return D(`/api/v1/blocks/${encodeURIComponent(t)}`,{method:"PATCH",token:a,body:{label:n}})}function Pt(t){return D("/api/v1/admin/blocks",{token:t})}function Dt(t,a,n,s){return n==="delete"?D(`/api/v1/admin/blocks/${encodeURIComponent(a)}`,{method:"DELETE",token:t}):D(`/api/v1/admin/blocks/${encodeURIComponent(a)}/${n}`,{method:"POST",token:t,body:{}})}function Rt(){return D("/api/v1/health")}function Nt(t,a){return D(`/api/v1/blocks/${encodeURIComponent(t)}/sensors`,{token:a})}function Ut(t,a,n){return D(`/api/v1/blocks/${encodeURIComponent(t)}/snapshot?face=${n}&width=40&height=28`,{token:a})}function zt(t,a,n=2){return D(`/api/v1/blocks/${encodeURIComponent(t)}/scan?radius=${n}`,{token:a})}function jt(t,a,n=30){return D(`/api/v1/blocks/${encodeURIComponent(t)}/chunk`,{method:"POST",token:a,body:{keepLoadedSeconds:n}})}const g={cube:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20.5 7.4v9.2L12 21.5 3.5 16.6V7.4L12 2.5Z"/><path d="M12 12.2 20.5 7.4"/><path d="M12 12.2 3.5 7.4"/><path d="M12 12.2v9.3"/></svg>',signalOut:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5h6.5L10 22l9.5-11.5H13L13 2Z"/></svg>',signalIn:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1a10 10 0 0 1 0-14.2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',sun:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>',moon:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>',monitor:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',copy:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',camera:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.4-2h4.2l1.4 2h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>',layers:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 21 8 12 13 3 8 12 3"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>',radar:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.4 5.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',shield:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 19.5 5.5v6c0 4.8-3.2 8.7-7.5 10-4.3-1.3-7.5-5.2-7.5-10v-6L12 2.5Z"/></svg>',terminal:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg>',refresh:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',edit:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z"/></svg>',pulse:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h4l2.5-6.5 4 13 2.5-6.5h6"/></svg>',power:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v8.5"/><path d="M6.8 6.4a8 8 0 1 0 10.4 0"/></svg>',lock:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>',eye:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>',external:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>',rotate:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/></svg>',play:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>'},kt="apiblock_theme";function st(){try{const t=localStorage.getItem(kt);if(t==="light"||t==="dark"||t==="auto")return t}catch{}return"auto"}function Ht(t){return t==="light"||t==="dark"?t:window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}function at(t){try{localStorage.setItem(kt,t)}catch{}const a=Ht(t);document.documentElement.setAttribute("data-theme",a)}function qt(){at(st()),window.matchMedia("(prefers-color-scheme: light)").addEventListener("change",()=>{st()==="auto"&&at("auto")})}function J(){const t=st();return`
     <div class="seg-control theme-switcher" role="group" aria-label="Appearance">
-      <button type="button" class="seg-btn ${t==="light"?"active":""}" data-set-theme="light" title="浅色模式">${b.sun}</button>
-      <button type="button" class="seg-btn ${t==="auto"?"active":""}" data-set-theme="auto" title="跟随系统">${b.monitor}</button>
-      <button type="button" class="seg-btn ${t==="dark"?"active":""}" data-set-theme="dark" title="深色模式">${b.moon}</button>
-    </div>`}function V(t,s){t.querySelectorAll("[data-set-theme]").forEach(a=>{a.addEventListener("click",()=>{const e=a.dataset.setTheme;st(e),t.querySelectorAll("[data-set-theme]").forEach(i=>{i.classList.toggle("active",i.dataset.setTheme===e)})})})}const F=["up","north","east","south","west","down"],pt={up:{label:"UP",zh:"顶部",axis:"+Y"},down:{label:"DOWN",zh:"底部",axis:"-Y"},north:{label:"NORTH",zh:"北面",axis:"-Z"},south:{label:"SOUTH",zh:"南面",axis:"+Z"},east:{label:"EAST",zh:"东面",axis:"+X"},west:{label:"WEST",zh:"西面",axis:"-X"}};function ut(t,s,a,e,i){const c=window.location.origin,r=a?"YOUR_BLOCK_TOKEN":s,o=`${c}/api/v1/blocks/${t.id}`;return i==="curl"?t.mode==="OUTPUT"?`# 1. 读取当前方块状态、耐久与 6 个面红石强度
+      <button type="button" class="seg-btn ${t==="light"?"active":""}" data-set-theme="light" title="浅色模式">${g.sun}</button>
+      <button type="button" class="seg-btn ${t==="auto"?"active":""}" data-set-theme="auto" title="跟随系统">${g.monitor}</button>
+      <button type="button" class="seg-btn ${t==="dark"?"active":""}" data-set-theme="dark" title="深色模式">${g.moon}</button>
+    </div>`}function Z(t,a){t.querySelectorAll("[data-set-theme]").forEach(n=>{n.addEventListener("click",()=>{const s=n.dataset.setTheme;at(s),t.querySelectorAll("[data-set-theme]").forEach(i=>{i.classList.toggle("active",i.dataset.setTheme===s)})})})}const q=["up","north","east","south","west","down"],ut={up:{label:"UP",zh:"顶部",axis:"+Y"},down:{label:"DOWN",zh:"底部",axis:"-Y"},north:{label:"NORTH",zh:"北面",axis:"-Z"},south:{label:"SOUTH",zh:"南面",axis:"+Z"},east:{label:"EAST",zh:"东面",axis:"+X"},west:{label:"WEST",zh:"西面",axis:"-X"}};function pt(t,a,n,s,i){const c=window.location.origin,r=n?"YOUR_BLOCK_TOKEN":a,o=`${c}/api/v1/blocks/${t.id}`;return i==="curl"?t.mode==="OUTPUT"?`# 1. 读取当前方块状态、耐久与 6 个面红石强度
 curl -H "Authorization: Bearer ${r}" \\
   "${o}"
 
-# 2. 控制指定面 (${e}) 强度 (0-15) 或开关
+# 2. 控制指定面 (${s}) 强度 (0-15) 或开关
 curl -X POST -H "Authorization: Bearer ${r}" \\
   -H "Content-Type: application/json" \\
   -d '{"power": 15}' \\
-  "${o}/faces/${e}"
+  "${o}/faces/${s}"
 
 # 3. 发送脉冲信号 (500ms 后自动关闭，石制及以上)
 curl -X POST -H "Authorization: Bearer ${r}" \\
   -H "Content-Type: application/json" \\
   -d '{"power": 15, "durationMs": 500}' \\
-  "${o}/faces/${e}"
+  "${o}/faces/${s}"
 
 # 4. 原子批量设置多个面 (铁制及以上)
 curl -X POST -H "Authorization: Bearer ${r}" \\
@@ -50,15 +50,15 @@ curl -X POST -H "Authorization: Bearer ${r}" \\
 curl -H "Authorization: Bearer ${r}" \\
   "${o}"
 
-# 2. 读取单面 (${e}) 详细数据
+# 2. 读取单面 (${s}) 详细数据
 curl -H "Authorization: Bearer ${r}" \\
-  "${o}/faces/${e}"
+  "${o}/faces/${s}"
 
 # 3. 纯数字格式 (适合 ESP32 / Home Assistant / Shell)
-curl "${o}/faces/${e}?format=raw&token=${r}"`:i==="js"?t.mode==="OUTPUT"?`const API = "${o}";
+curl "${o}/faces/${s}?format=raw&token=${r}"`:i==="js"?t.mode==="OUTPUT"?`const API = "${o}";
 const TOKEN = "${r}";
 
-const res = await fetch(\`\${API}/faces/${e}\`, {
+const res = await fetch(\`\${API}/faces/${s}\`, {
   method: "POST",
   headers: {
     "Authorization": \`Bearer \${TOKEN}\`,
@@ -80,7 +80,7 @@ API = "${o}"
 HEADERS = {"Authorization": "Bearer ${r}"}
 
 r = requests.post(
-    f"{API}/faces/${e}",
+    f"{API}/faces/${s}",
     headers=HEADERS,
     json={"power": 15, "durationMs": 800},
     timeout=5,
@@ -98,10 +98,10 @@ const sensors = await fetch("${o}/sensors", {
 }).then(r => r.json());
 
 // 直接获取防透视体素射线 SVG 画面供多模态模型视觉理解
-const snapshotSvgUrl = "${o}/snapshot?face=${e}&format=svg&token=${r}";
+const snapshotSvgUrl = "${o}/snapshot?face=${s}&format=svg&token=${r}";
 
 // 由大模型决策触发红石输出
-await fetch("${o}/faces/${e}", {
+await fetch("${o}/faces/${s}", {
   method: "POST",
   headers: { Authorization: "Bearer ${r}", "Content-Type": "application/json" },
   body: JSON.stringify({ power: 15, durationMs: 1000 })
@@ -113,39 +113,39 @@ const stream = new EventSource(
 stream.addEventListener("state", (event) => {
   const block = JSON.parse(event.data);
   console.log("State update:", block.faces, block.x, block.y, block.z);
-});`}function jt(t){return`
+});`}function Ft(t){return`
     <div class="endpoint-catalog">
-      ${(t.mode==="OUTPUT"?[{m:"GET",p:`/api/v1/blocks/${t.id}`,d:"获取方块元数据、等级能力、耐久与 6 面实时强度"},{m:"GET",p:`/api/v1/blocks/${t.id}/faces/{face}`,d:"查询单面强度，附加 ?format=raw 返回纯数字"},{m:"POST",p:`/api/v1/blocks/${t.id}/faces/{face}`,d:'控制单面开关/强度/脉冲：{"power":0-15, "on":bool, "durationMs":ms}'},{m:"POST",p:`/api/v1/blocks/${t.id}/faces`,d:'原子批量更新多面（铁制+）：{"faces":{"north":15,"up":4}}'},{m:"GET",p:`/api/v1/blocks/${t.id}/sensors`,d:"环境传感（石制+）：光照/天气、邻接箱子（铁制+）、实体雷达（钻石+）"},{m:"GET",p:`/api/v1/blocks/${t.id}/scan?radius=2`,d:"有限半径防矿透 3D 扫描（钻石+）"},{m:"GET",p:`/api/v1/blocks/${t.id}/snapshot?face=north`,d:"防透视体素射线快照（钻石+），加 &format=svg 输出图像"},{m:"POST",p:`/api/v1/blocks/${t.id}/chunk`,d:'按需临时强加载区块（钻石+）：{"keepLoadedSeconds":30}'},{m:"GET",p:`/api/v1/blocks/${t.id}/stream`,d:"SSE 实时事件流，红石与活塞位移毫秒级推送"}]:[{m:"GET",p:`/api/v1/blocks/${t.id}`,d:"读取方块信息、耐久与 6 面收到的红石强度 (0-15)"},{m:"GET",p:`/api/v1/blocks/${t.id}/faces/{face}`,d:"读取单面强度，附加 ?format=raw 返回纯文本数字"},{m:"GET",p:`/api/v1/blocks/${t.id}/sensors`,d:"环境传感（石制+）、邻接容器（铁制+）、实体雷达（钻石+）"},{m:"GET",p:`/api/v1/blocks/${t.id}/scan?radius=2`,d:"有限半径防矿透 3D 方块扫描（钻石+）"},{m:"GET",p:`/api/v1/blocks/${t.id}/snapshot?face=north`,d:"体素射线抓拍（钻石+），加 &format=svg 直接输出图像"},{m:"POST",p:`/api/v1/blocks/${t.id}/chunk`,d:'临时唤醒并保持区块加载（钻石+）：{"keepLoadedSeconds":30}'},{m:"GET",p:`/api/v1/blocks/${t.id}/stream`,d:"SSE 实时事件流，输入信号变化时自动推送"}]).map(a=>`
+      ${(t.mode==="OUTPUT"?[{m:"GET",p:`/api/v1/blocks/${t.id}`,d:"获取方块元数据、等级能力、耐久与 6 面实时强度"},{m:"GET",p:`/api/v1/blocks/${t.id}/faces/{face}`,d:"查询单面强度，附加 ?format=raw 返回纯数字"},{m:"POST",p:`/api/v1/blocks/${t.id}/faces/{face}`,d:'控制单面开关/强度/脉冲：{"power":0-15, "on":bool, "durationMs":ms}'},{m:"POST",p:`/api/v1/blocks/${t.id}/faces`,d:'原子批量更新多面（铁制+）：{"faces":{"north":15,"up":4}}'},{m:"GET",p:`/api/v1/blocks/${t.id}/sensors`,d:"环境传感（石制+）：光照/天气、邻接箱子（铁制+）、实体雷达（钻石+）"},{m:"GET",p:`/api/v1/blocks/${t.id}/scan?radius=2`,d:"有限半径防矿透 3D 扫描（钻石+）"},{m:"GET",p:`/api/v1/blocks/${t.id}/snapshot?face=north`,d:"防透视体素射线快照（钻石+），加 &format=svg 输出图像"},{m:"POST",p:`/api/v1/blocks/${t.id}/chunk`,d:'按需临时强加载区块（钻石+）：{"keepLoadedSeconds":30}'},{m:"GET",p:`/api/v1/blocks/${t.id}/stream`,d:"SSE 实时事件流，红石与活塞位移毫秒级推送"}]:[{m:"GET",p:`/api/v1/blocks/${t.id}`,d:"读取方块信息、耐久与 6 面收到的红石强度 (0-15)"},{m:"GET",p:`/api/v1/blocks/${t.id}/faces/{face}`,d:"读取单面强度，附加 ?format=raw 返回纯文本数字"},{m:"GET",p:`/api/v1/blocks/${t.id}/sensors`,d:"环境传感（石制+）、邻接容器（铁制+）、实体雷达（钻石+）"},{m:"GET",p:`/api/v1/blocks/${t.id}/scan?radius=2`,d:"有限半径防矿透 3D 方块扫描（钻石+）"},{m:"GET",p:`/api/v1/blocks/${t.id}/snapshot?face=north`,d:"体素射线抓拍（钻石+），加 &format=svg 直接输出图像"},{m:"POST",p:`/api/v1/blocks/${t.id}/chunk`,d:'临时唤醒并保持区块加载（钻石+）：{"keepLoadedSeconds":30}'},{m:"GET",p:`/api/v1/blocks/${t.id}/stream`,d:"SSE 实时事件流，输入信号变化时自动推送"}]).map(n=>`
         <div class="ep-item">
-          <span class="ep-verb ${a.m.toLowerCase()}">${a.m}</span>
-          <code class="ep-path">${m(a.p)}</code>
-          <span class="ep-desc">${m(a.d)}</span>
+          <span class="ep-verb ${n.m.toLowerCase()}">${n.m}</span>
+          <code class="ep-path">${h(n.p)}</code>
+          <span class="ep-desc">${h(n.d)}</span>
         </div>`).join("")}
-    </div>`}function m(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function Ht(t){const s=Math.max(0,Math.min(1,t/20)),a=18,e=2*Math.PI*a,i=e*(1-s),c=t>=19?"var(--ok)":t>=16.5?"var(--warn)":"var(--danger)";return`
+    </div>`}function h(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function _t(t){const a=Math.max(0,Math.min(1,t/20)),n=18,s=2*Math.PI*n,i=s*(1-a),c=t>=19?"var(--ok)":t>=16.5?"var(--warn)":"var(--danger)";return`
     <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
-      <circle cx="23" cy="23" r="${a}" fill="none" stroke="var(--slider-track)" stroke-width="4"/>
-      <circle cx="23" cy="23" r="${a}" fill="none" stroke="${c}" stroke-width="4"
-        stroke-linecap="round" stroke-dasharray="${e.toFixed(1)}" stroke-dashoffset="${i.toFixed(1)}"
+      <circle cx="23" cy="23" r="${n}" fill="none" stroke="var(--slider-track)" stroke-width="4"/>
+      <circle cx="23" cy="23" r="${n}" fill="none" stroke="${c}" stroke-width="4"
+        stroke-linecap="round" stroke-dasharray="${s.toFixed(1)}" stroke-dashoffset="${i.toFixed(1)}"
         transform="rotate(-90 23 23)"/>
-    </svg>`}function qt(t,s,a){const e=t.metrics,i=Math.max(0,Math.round((t.sessionExpiresAt-Date.now())/6e4)),c=t.blocks.filter(r=>{if(s.mode!=="ALL"&&r.mode!==s.mode||s.status==="ENABLED"&&!r.enabled||s.status==="DISABLED"&&r.enabled||s.status==="LOADED"&&!r.chunkLoaded)return!1;if(s.query.trim()){const o=s.query.trim().toLowerCase();if(!`${r.id} ${r.label} ${r.ownerName} ${r.world} ${r.tier??""} ${r.x},${r.y},${r.z}`.toLowerCase().includes(o))return!1}return!0});return`
+    </svg>`}function Gt(t,a,n){const s=t.metrics,i=Math.max(0,Math.round((t.sessionExpiresAt-Date.now())/6e4)),c=t.blocks.filter(r=>{if(a.mode!=="ALL"&&r.mode!==a.mode||a.status==="ENABLED"&&!r.enabled||a.status==="DISABLED"&&r.enabled||a.status==="LOADED"&&!r.chunkLoaded)return!1;if(a.query.trim()){const o=a.query.trim().toLowerCase();if(!`${r.id} ${r.label} ${r.ownerName} ${r.world} ${r.tier??""} ${r.x},${r.y},${r.z}`.toLowerCase().includes(o))return!1}return!0});return`
   <div class="shell">
     <header class="nav-bar">
       <div class="brand-group">
-        <div class="brand-emblem admin">${b.shield}</div>
+        <div class="brand-emblem admin">${g.shield}</div>
         <div class="brand-meta">
           <div class="brand-title-row">
             <h1 class="brand-title">APIBlock Fleet Console</h1>
             <span class="pill pill-admin">ADMIN</span>
           </div>
-          <div class="brand-sub mono">MC ${m(e.mcVersion)} · Plugin v${m(e.pluginVersion)} · 会话剩余 ${i} 分钟</div>
+          <div class="brand-sub mono">MC ${h(s.mcVersion)} · Plugin v${h(s.pluginVersion)} · 会话剩余 ${i} 分钟</div>
         </div>
       </div>
       <div class="nav-actions">
-        <span class="status-chip ${a?"live":""}">
-          <span class="live-dot"></span>${a?"LIVE":"重连中"}
+        <span class="status-chip ${n?"live":""}">
+          <span class="live-dot"></span>${n?"LIVE":"重连中"}
         </span>
-        ${X()}
-        <button type="button" class="btn btn-sm" id="btnAdminRefresh">${b.refresh}<span>刷新</span></button>
+        ${J()}
+        <button type="button" class="btn btn-sm" id="btnAdminRefresh">${g.refresh}<span>刷新</span></button>
       </div>
     </header>
 
@@ -153,22 +153,22 @@ stream.addEventListener("state", (event) => {
       <div class="kpi-tile">
         <div>
           <div class="kpi-k">服务端 TPS</div>
-          <div class="kpi-v mono">${e.tps.toFixed(1)}</div>
-          <div class="kpi-s">活跃流: ${e.activeStreams}</div>
+          <div class="kpi-v mono">${s.tps.toFixed(1)}</div>
+          <div class="kpi-s">活跃流: ${s.activeStreams}</div>
         </div>
-        ${Ht(e.tps)}
+        ${_t(s.tps)}
       </div>
       <div class="kpi-tile">
         <div>
           <div class="kpi-k">全服方块实例</div>
-          <div class="kpi-v mono">${e.totalBlocks}</div>
-          <div class="kpi-s">Output ${e.outputBlocks} · Input ${e.inputBlocks} · 加载 ${e.loadedBlocks}</div>
+          <div class="kpi-v mono">${s.totalBlocks}</div>
+          <div class="kpi-s">Output ${s.outputBlocks} · Input ${s.inputBlocks} · 加载 ${s.loadedBlocks}</div>
         </div>
       </div>
       <div class="kpi-tile">
         <div>
           <div class="kpi-k">近 1 分钟请求 / 限流</div>
-          <div class="kpi-v mono">${e.requestsLastMinute} <span style="font-size:15px; color:var(--text-tertiary);">/ ${e.throttledLastMinute}</span></div>
+          <div class="kpi-v mono">${s.requestsLastMinute} <span style="font-size:15px; color:var(--text-tertiary);">/ ${s.throttledLastMinute}</span></div>
           <div class="kpi-s">三级 TPS 自适应令牌桶</div>
         </div>
       </div>
@@ -176,9 +176,9 @@ stream.addEventListener("state", (event) => {
         <div>
           <div class="kpi-k">双通道连接状态</div>
           <div class="kpi-v mono" style="font-size:16px; margin-top:6px;">
-            ${e.directEnabled?`Direct :${e.directPort}`:"Direct 关闭"}
+            ${s.directEnabled?`Direct :${s.directPort}`:"Direct 关闭"}
           </div>
-          <div class="kpi-s">Worker: ${e.workerEnabled?e.workerConnected?"已连接":"重连中":"未启用"}</div>
+          <div class="kpi-s">Worker: ${s.workerEnabled?s.workerConnected?"已连接":"重连中":"未启用"}</div>
         </div>
       </div>
     </section>
@@ -186,21 +186,21 @@ stream.addEventListener("state", (event) => {
     <section class="card">
       <div class="card-head">
         <div class="card-title-wrap">
-          ${b.layers}
+          ${g.layers}
           <h2 class="card-title">全部 APIBlock (${c.length} / ${t.blocks.length})</h2>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <input id="adminSearch" class="input" type="search" placeholder="搜索 ID / 名称 / 玩家 / 世界 / 等级..." value="${m(s.query)}" />
+          <input id="adminSearch" class="input" type="search" placeholder="搜索 ID / 名称 / 玩家 / 世界 / 等级..." value="${h(a.query)}" />
           <select id="adminModeFilter" class="select">
-            <option value="ALL" ${s.mode==="ALL"?"selected":""}>全部模式</option>
-            <option value="OUTPUT" ${s.mode==="OUTPUT"?"selected":""}>仅 Output</option>
-            <option value="INPUT" ${s.mode==="INPUT"?"selected":""}>仅 Input</option>
+            <option value="ALL" ${a.mode==="ALL"?"selected":""}>全部模式</option>
+            <option value="OUTPUT" ${a.mode==="OUTPUT"?"selected":""}>仅 Output</option>
+            <option value="INPUT" ${a.mode==="INPUT"?"selected":""}>仅 Input</option>
           </select>
           <select id="adminStatusFilter" class="select">
-            <option value="ALL" ${s.status==="ALL"?"selected":""}>全部状态</option>
-            <option value="ENABLED" ${s.status==="ENABLED"?"selected":""}>正常启用</option>
-            <option value="DISABLED" ${s.status==="DISABLED"?"selected":""}>已熔断</option>
-            <option value="LOADED" ${s.status==="LOADED"?"selected":""}>区块已加载</option>
+            <option value="ALL" ${a.status==="ALL"?"selected":""}>全部状态</option>
+            <option value="ENABLED" ${a.status==="ENABLED"?"selected":""}>正常启用</option>
+            <option value="DISABLED" ${a.status==="DISABLED"?"selected":""}>已熔断</option>
+            <option value="LOADED" ${a.status==="LOADED"?"selected":""}>区块已加载</option>
           </select>
         </div>
       </div>
@@ -220,67 +220,67 @@ stream.addEventListener("state", (event) => {
                   </tr>
                 </thead>
                 <tbody>
-                  ${c.map(_t).join("")}
+                  ${c.map(Yt).join("")}
                 </tbody>
               </table>
             </div>`}
     </section>
-  </div>`}function _t(t){const s=t.mode==="OUTPUT"?"pill-out":"pill-in",a=(t.tier??"IRON").toLowerCase(),e=t.token?`/b/${encodeURIComponent(t.id)}?token=${encodeURIComponent(t.token)}`:"#",i=t.infiniteDurability?'<span class="pill pill-tier-eternal">INFINITE</span>':(()=>{const r=Math.max(1,t.maxDurability??1),o=Math.max(0,t.durability??r),p=Math.round(o/r*100);return`<div style="display:flex; flex-direction:column; gap:4px;">
-          <div class="dur-track" style="width:84px;"><div class="dur-fill ${p>50?"dur-high":p>20?"dur-mid":"dur-low"}" style="width:${p}%"></div></div>
-          <span class="mono" style="font-size:11px; color:var(--text-tertiary);">${p}% (${o.toLocaleString()})</span>
-        </div>`})(),c=F.map(r=>{const o=t.faces[r]??0;return`<span class="mini-cell ${o>0?t.mode==="OUTPUT"?"out":"in":""}" title="${r.toUpperCase()}: ${o}">${o}</span>`}).join("");return`
+  </div>`}function Yt(t){const a=t.mode==="OUTPUT"?"pill-out":"pill-in",n=(t.tier??"IRON").toLowerCase(),s=t.token?`/b/${encodeURIComponent(t.id)}?token=${encodeURIComponent(t.token)}`:"#",i=t.infiniteDurability?'<span class="pill pill-tier-eternal">INFINITE</span>':(()=>{const r=Math.max(1,t.maxDurability??1),o=Math.max(0,t.durability??r),u=Math.round(o/r*100);return`<div style="display:flex; flex-direction:column; gap:4px;">
+          <div class="dur-track" style="width:84px;"><div class="dur-fill ${u>50?"dur-high":u>20?"dur-mid":"dur-low"}" style="width:${u}%"></div></div>
+          <span class="mono" style="font-size:11px; color:var(--text-tertiary);">${u}% (${o.toLocaleString()})</span>
+        </div>`})(),c=q.map(r=>{const o=t.faces[r]??0;return`<span class="mini-cell ${o>0?t.mode==="OUTPUT"?"out":"in":""}" title="${r.toUpperCase()}: ${o}">${o}</span>`}).join("");return`
     <tr class="${t.enabled?"":"is-disabled"}">
       <td>
-        <div style="font-weight:650;">${m(t.label||t.id)}</div>
+        <div style="font-weight:650;">${h(t.label||t.id)}</div>
         <div class="mono" style="font-size:11px; color:var(--text-tertiary); margin-top:2px;">
-          ${m(t.id)}
+          ${h(t.id)}
           ${t.enabled?"":'<span class="pill pill-danger" style="margin-left:4px;">熔断</span>'}
           ${t.depleted?'<span class="pill pill-warn" style="margin-left:4px;">耗尽</span>':""}
         </div>
       </td>
       <td>
         <div style="display:flex; flex-wrap:wrap; gap:4px;">
-          <span class="pill ${s}">${t.mode}</span>
-          <span class="pill pill-tier-${a}">${m(t.tierName??t.tier??"铁制")}</span>
+          <span class="pill ${a}">${t.mode}</span>
+          <span class="pill pill-tier-${n}">${h(t.tierName??t.tier??"铁制")}</span>
         </div>
       </td>
       <td>${i}</td>
-      <td style="font-weight:500;">${m(t.ownerName)}</td>
+      <td style="font-weight:500;">${h(t.ownerName)}</td>
       <td class="mono" style="font-size:12px;">
-        <div>${m(t.world)} (${t.x}, ${t.y}, ${t.z})</div>
+        <div>${h(t.world)} (${t.x}, ${t.y}, ${t.z})</div>
         <div style="font-size:11px; color:${t.chunkLoaded?"var(--ok)":"var(--text-tertiary)"};">${t.chunkLoaded?"Loaded":"Unloaded"}</div>
       </td>
       <td><div class="mini-strip">${c}</div></td>
       <td class="mono" style="font-size:12px;">
         <div>${t.totalCalls.toLocaleString()}</div>
-        <div style="font-size:11px; color:var(--text-tertiary);">${t.lastApiCallAt?Ft(t.lastApiCallAt):"暂无"}</div>
+        <div style="font-size:11px; color:var(--text-tertiary);">${t.lastApiCallAt?Wt(t.lastApiCallAt):"暂无"}</div>
       </td>
       <td>
         <div style="display:flex; flex-wrap:wrap; gap:5px;">
-          ${t.token?`<a class="btn btn-xs btn-primary" href="${e}" target="_blank" rel="noopener">${b.external}<span>面板</span></a>`:""}
-          ${t.infiniteDurability?"":`<button type="button" class="btn btn-xs btn-soft-ok" data-admin-act="repair" data-id="${m(t.id)}">修满</button>`}
-          <button type="button" class="btn btn-xs ${t.enabled?"btn-soft-warn":"btn-soft-ok"}" data-admin-act="toggle" data-id="${m(t.id)}">${t.enabled?"熔断":"恢复"}</button>
-          ${t.mode==="OUTPUT"?`<button type="button" class="btn btn-xs" data-admin-act="zero" data-id="${m(t.id)}">归零</button>`:""}
-          <button type="button" class="btn btn-xs" data-admin-act="regen" data-id="${m(t.id)}">换钥</button>
-          <button type="button" class="btn btn-xs btn-soft-danger" data-admin-act="delete" data-id="${m(t.id)}">移除</button>
+          ${t.token?`<a class="btn btn-xs btn-primary" href="${s}" target="_blank" rel="noopener">${g.external}<span>面板</span></a>`:""}
+          ${t.infiniteDurability?"":`<button type="button" class="btn btn-xs btn-soft-ok" data-admin-act="repair" data-id="${h(t.id)}">修满</button>`}
+          <button type="button" class="btn btn-xs ${t.enabled?"btn-soft-warn":"btn-soft-ok"}" data-admin-act="toggle" data-id="${h(t.id)}">${t.enabled?"熔断":"恢复"}</button>
+          ${t.mode==="OUTPUT"?`<button type="button" class="btn btn-xs" data-admin-act="zero" data-id="${h(t.id)}">归零</button>`:""}
+          <button type="button" class="btn btn-xs" data-admin-act="regen" data-id="${h(t.id)}">换钥</button>
+          <button type="button" class="btn btn-xs btn-soft-danger" data-admin-act="delete" data-id="${h(t.id)}">移除</button>
         </div>
       </td>
-    </tr>`}function Ft(t){const s=Math.max(0,Math.floor((Date.now()-t)/1e3));return s<5?"刚刚":s<60?`${s}s 前`:s<3600?`${Math.floor(s/60)}m 前`:`${Math.floor(s/3600)}h 前`}const Gt=["south","north","east","west","up","down"];function Yt(t,s,a,e,i){const c=`tier-${s.toLowerCase()}`,r=t==="OUTPUT",o=Gt.map(p=>{const d=a[p]??0,$=d>0,w=$?r?"lit-out":"lit-in":"",C=$?(.45+d/15*.55).toFixed(2):"1";return`
-      <div class="cube3d-face f-${p} ${e===p?"is-selected":""}" data-cube-face="${p}" title="${p.toUpperCase()}: ${d}">
-        <div class="cube3d-led ${w}" style="${$?`opacity:${C}`:""}">
-          <span class="cube3d-face-tag">${p.toUpperCase()}</span>
+    </tr>`}function Wt(t){const a=Math.max(0,Math.floor((Date.now()-t)/1e3));return a<5?"刚刚":a<60?`${a}s 前`:a<3600?`${Math.floor(a/60)}m 前`:`${Math.floor(a/3600)}h 前`}const xt=["south","north","east","west","up","down"];function Xt(t,a,n,s,i){const c=`tier-${a.toLowerCase()}`,r=t==="OUTPUT",o=xt.map(u=>{const d=n[u]??0,b=d>0,T=b?r?"lit-out":"lit-in":"",I=b?(.45+d/15*.55).toFixed(2):"1";return`
+      <div class="cube3d-face f-${u} ${s===u?"is-selected":""}" data-cube-face="${u}" title="${u.toUpperCase()}: ${d}">
+        <div class="cube3d-led ${T}" style="${b?`opacity:${I}`:""}">
+          <span class="cube3d-face-tag">${u.toUpperCase()}</span>
           <span class="cube3d-face-val">${d}</span>
         </div>
       </div>`}).join("");return`
     <div class="cube3d-stage ${c}" id="cube3dStage">
       <div class="cube3d-toolbar">
-        <span class="card-sub mono" style="font-size:11.5px;">3D INTERACTIVE BLOCK · ${s}</span>
+        <span class="card-sub mono" style="font-size:11.5px;">3D INTERACTIVE BLOCK · ${a}</span>
         <div class="seg-control" role="group" aria-label="Camera Presets">
           <button type="button" class="seg-btn" data-cube-preset="iso">等距</button>
           <button type="button" class="seg-btn" data-cube-preset="top">顶面</button>
           <button type="button" class="seg-btn" data-cube-preset="back">背面</button>
           <button type="button" class="seg-btn" data-cube-preset="bottom">底面</button>
-          <button type="button" class="seg-btn ${i.autoOrbit?"active":""}" data-cube-preset="orbit" title="自动旋转">${b.rotate}</button>
+          <button type="button" class="seg-btn ${i.autoOrbit?"active":""}" data-cube-preset="orbit" title="自动旋转">${g.rotate}</button>
         </div>
       </div>
 
@@ -291,20 +291,20 @@ stream.addEventListener("state", (event) => {
       </div>
 
       <div class="cube3d-footer">
-        <span>拖拽任意角度旋转预览 6 个面</span>
-        <span class="mono">选中面: ${e.toUpperCase()} (${a[e]??0}/15)</span>
+        <span>拖拽任意角度旋转 · 按 1-6 选面 · Space 切换</span>
+        <span class="mono" id="cubeSelectedReadout">选中面: ${s.toUpperCase()} (${n[s]??0}/15)</span>
       </div>
-    </div>`}function Kt(t,s){const a=document.getElementById("cube3dViewport"),e=document.getElementById("cube3dObject");if(!a||!e)return()=>{};let i=!1,c=!1,r=0,o=0,p=t.rotX,d=t.rotY,$=0;const w=()=>{e.style.transform=`rotateX(${t.rotX.toFixed(1)}deg) rotateY(${t.rotY.toFixed(1)}deg)`},C=()=>{t.autoOrbit&&!i&&(t.rotY=(t.rotY+.32)%360,e.classList.add("dragging"),w()),$=window.requestAnimationFrame(C)};t.autoOrbit&&($=window.requestAnimationFrame(C));const R=k=>{i=!0,c=!1,r=k.clientX,o=k.clientY,p=t.rotX,d=t.rotY,e.classList.add("dragging"),a.setPointerCapture(k.pointerId)},O=k=>{if(!i)return;const E=k.clientX-r,I=k.clientY-o;(Math.abs(E)>4||Math.abs(I)>4)&&(c=!0),t.rotY=d+E*.55,t.rotX=Math.max(-85,Math.min(85,p-I*.55)),w()},D=k=>{var E;if(i){i=!1,e.classList.remove("dragging");try{a.releasePointerCapture(k.pointerId)}catch{}if(!c){const I=(E=document.elementFromPoint(k.clientX,k.clientY))==null?void 0:E.closest("[data-cube-face]");I!=null&&I.dataset.cubeFace&&s(I.dataset.cubeFace)}}};return a.addEventListener("pointerdown",R),a.addEventListener("pointermove",O),a.addEventListener("pointerup",D),a.addEventListener("pointercancel",D),document.querySelectorAll("[data-cube-preset]").forEach(k=>{k.addEventListener("click",()=>{const E=k.dataset.cubePreset;e.classList.remove("dragging"),E==="iso"?(t.autoOrbit=!1,t.rotX=-26,t.rotY=-36):E==="top"?(t.autoOrbit=!1,t.rotX=-82,t.rotY=0):E==="bottom"?(t.autoOrbit=!1,t.rotX=82,t.rotY=0):E==="back"?(t.autoOrbit=!1,t.rotX=-22,t.rotY=148):E==="orbit"&&(t.autoOrbit=!t.autoOrbit,k.classList.toggle("active",t.autoOrbit),t.autoOrbit&&!$&&($=window.requestAnimationFrame(C))),w()})}),()=>{$&&window.cancelAnimationFrame($)}}function Xt(){return{id:"out_demo9f4a",mode:"OUTPUT",tier:"DIAMOND",tierName:"钻石",durability:142680,maxDurability:15e4,infiniteDurability:!1,depleted:!1,capabilities:{rps:20,burst:40,analogSignal:!0,pulse:!0,batchFaces:!0,basicSensors:!0,neighborSensors:!0,pistonMovable:!0,localScan:!0,maxScanRadius:2,entityRadar:!0,voxelCamera:!0,maxCamWidth:32,maxCamHeight:22,chunkLeaseMaxSec:30,repairLabel:"钻石"},label:"Main Base Gate Controller",world:"world",x:142,y:68,z:-310,ownerUuid:"00000000-0000-0000-0000-000000000001",ownerName:"Alex",enabled:!0,chunkLoaded:!0,faces:{up:15,north:12,east:8,south:0,west:4,down:0},createdAt:Date.now()-864e5,lastApiCallAt:Date.now()-4e3,totalCalls:7320,serverTps:20,transport:"demo-preview"}}function vt(){return{id:"out_demo9f4a",world:"world",chunkLoaded:!0,coords:{x:142,y:68,z:-310,chunkX:8,chunkZ:-20},environment:{environment:"NORMAL",biome:"PLAINS",time:6420,isDay:!0,weather:"CLEAR",temperature:.8},light:{level:15,sky:15,block:9},neighbors:{up:{material:"REDSTONE_WIRE",blockData:"power=15",solid:!1,liquid:!1,light:15,skyLight:15,blockLight:0,power:15},north:{material:"REDSTONE_WIRE",blockData:"power=12",solid:!1,liquid:!1,light:14,skyLight:14,blockLight:6,power:12},east:{material:"CHEST",blockData:"facing=west",solid:!0,liquid:!1,light:12,skyLight:12,blockLight:8,power:0,container:{occupiedSlots:22,totalSlots:27,fillRatio:.815,comparatorSignal:12}},south:{material:"AIR",blockData:"air",solid:!1,liquid:!1,light:15,skyLight:15,blockLight:0,power:0},west:{material:"REDSTONE_LAMP",blockData:"lit=true",solid:!0,liquid:!1,light:15,skyLight:10,blockLight:15,power:4},down:{material:"SMOOTH_STONE",blockData:"smooth_stone",solid:!0,liquid:!1,light:0,skyLight:0,blockLight:0,power:0}},radar:{radius:8,players:1,mobs:2,others:0,entities:[{type:"PLAYER",distance:3.4,dx:1.2,dy:0,dz:3.1},{type:"IRON_GOLEM",distance:6.2,dx:-4.1,dy:0,dz:-4.5}]}}}function ft(){let a="";for(let e=0;e<22;e++)for(let i=0;i<32;i++){let c="66a6f5";e<5?c="4e8ee4":e>=16?c=(i+e)%3===0?"4d8936":"5d9c42":i>=8&&i<=23&&e>=7&&e<=15?i>=14&&i<=17&&e>=11?c="3f4756":(i===11||i===20)&&e===10?c="f59e0b":e===7?c="475569":c=(i+e)%2===0?"7e8491":"6f7582":i>=2&&i<=5&&e>=10&&e<=15&&(c=e<=12?"3a742c":"8a603e"),a+=c}return{id:"out_demo9f4a",face:"north",width:32,height:22,centerMaterial:"STONE_BRICKS",centerDistance:7.5,renderMs:.84,pixelsHex:a,summary:[{material:"STONE_BRICKS",pixels:120},{material:"GRASS_BLOCK",pixels:96}]}}function ht(){return{id:"out_demo9f4a",radius:2,oresMasked:!0,chunkLoaded:!0,palette:["REDSTONE_WIRE","CHEST","REDSTONE_LAMP","SMOOTH_STONE","GRASS_BLOCK","MASKED_STONE"],blocks:[[0,1,0,0],[0,0,-1,0],[0,0,-2,0],[1,0,0,1],[-1,0,0,2],[0,-1,0,3],[1,-1,0,3],[-1,-1,0,3],[0,-1,-1,4],[1,-1,-1,4],[-1,-1,1,4],[2,-2,-1,5],[-2,-2,1,5]]}}function Vt(t,s="voxelCamCanvas"){if(!t)return;const a=document.getElementById(s);if(!a)return;a.width=t.width,a.height=t.height;const e=a.getContext("2d");if(!e)return;const i=e.createImageData(t.width,t.height),c=t.pixelsHex,r=t.width*t.height;for(let o=0;o<r;o++){const p=o*6,d=o*4;i.data[d]=parseInt(c.slice(p,p+2),16)||0,i.data[d+1]=parseInt(c.slice(p+2,p+4),16)||0,i.data[d+2]=parseInt(c.slice(p+4,p+6),16)||0,i.data[d+3]=255}e.putImageData(i,0,0)}function Wt(t){return t==="MASKED_STONE"?"#52525b":t.includes("GRASS")?"#4d8f3a":t.includes("LEAVES")?"#366f2b":t.includes("WATER")?"#2563eb":t.includes("LAVA")?"#ea580c":t.includes("REDSTONE")?"#dc2626":t.includes("CHEST")||t.includes("BARREL")||t.includes("WOOD")||t.includes("PLANK")||t.includes("OAK")?"#9a6e43":t.includes("DIAMOND")||t.includes("PRISMARINE")?"#06b6d4":t.includes("GOLD")||t.includes("LAMP")||t.includes("GLOW")?"#eab308":t.includes("IRON")||t.includes("QUARTZ")?"#cbd5e1":t.includes("OBSIDIAN")||t.includes("BLACKSTONE")||t.includes("NETHERITE")?"#27272a":t.includes("GLASS")?"#7dd3fc":t.includes("SAND")?"#d6c78d":t.includes("DIRT")?"#7c5539":"#71717a"}function Jt(t,s){if(!t)return'<div class="card-sub" style="padding:26px 8px; text-align:center;">点击「扫描周围」查看防矿透 3D 分层切片图</div>';const a=t.radius,e=a*2+1,i=new Map;for(const[o,p,d,$]of t.blocks)p===s&&i.set(`${o},${d}`,t.palette[$]??"UNKNOWN");let c="";for(let o=-a;o<=a;o++)for(let p=-a;p<=a;p++){if(p===0&&o===0&&s===0){c+='<div class="slice-cell is-core" style="background:var(--accent-out);" title="APIBlock Core (0, 0, 0)">AB</div>';continue}const d=i.get(`${p},${o}`);if(!d)c+=`<div class="slice-cell" style="background:rgba(148,163,184,0.06);" title="AIR (${p}, ${s}, ${o})"></div>`;else{const $=Wt(d),w=d.replace("_BLOCK","").slice(0,2);c+=`<div class="slice-cell" style="background:${$};" title="${m(d)} (${p}, ${s}, ${o})">${m(w)}</div>`}}return`
+    </div>`}function Kt(t,a,n){const s=t==="OUTPUT";for(const c of xt){const r=document.querySelector(`[data-cube-face="${c}"]`);if(!r)continue;const o=a[c]??0,u=o>0;r.classList.toggle("is-selected",n===c),r.title=`${c.toUpperCase()}: ${o}`;const d=r.querySelector(".cube3d-led");d&&(d.classList.toggle("lit-out",u&&s),d.classList.toggle("lit-in",u&&!s),d.style.opacity=u?(.45+o/15*.55).toFixed(2):"1");const b=r.querySelector(".cube3d-face-val");b&&(b.textContent=String(o))}const i=document.getElementById("cubeSelectedReadout");i&&(i.textContent=`选中面: ${n.toUpperCase()} (${a[n]??0}/15)`)}function Vt(t,a){const n=document.getElementById("cube3dViewport"),s=document.getElementById("cube3dObject");if(!n||!s)return()=>{};let i=!1,c=!1,r=0,o=0,u=t.rotX,d=t.rotY,b=0;const T=()=>{s.style.transform=`rotateX(${t.rotX.toFixed(1)}deg) rotateY(${t.rotY.toFixed(1)}deg)`},I=()=>{t.autoOrbit&&!i&&(t.rotY=(t.rotY+.32)%360,s.classList.add("dragging"),T()),b=window.requestAnimationFrame(I)};t.autoOrbit&&(b=window.requestAnimationFrame(I));const z=S=>{i=!0,c=!1,r=S.clientX,o=S.clientY,u=t.rotX,d=t.rotY,s.classList.add("dragging"),n.setPointerCapture(S.pointerId)},B=S=>{if(!i)return;const C=S.clientX-r,M=S.clientY-o;(Math.abs(C)>4||Math.abs(M)>4)&&(c=!0),t.rotY=d+C*.55,t.rotX=Math.max(-85,Math.min(85,u-M*.55)),T()},j=S=>{var C;if(i){i=!1,s.classList.remove("dragging");try{n.releasePointerCapture(S.pointerId)}catch{}if(!c){const M=(C=document.elementFromPoint(S.clientX,S.clientY))==null?void 0:C.closest("[data-cube-face]");M!=null&&M.dataset.cubeFace&&a(M.dataset.cubeFace)}}};return n.addEventListener("pointerdown",z),n.addEventListener("pointermove",B),n.addEventListener("pointerup",j),n.addEventListener("pointercancel",j),document.querySelectorAll("[data-cube-preset]").forEach(S=>{S.addEventListener("click",()=>{const C=S.dataset.cubePreset;s.classList.remove("dragging"),C==="iso"?(t.autoOrbit=!1,t.rotX=-26,t.rotY=-36):C==="top"?(t.autoOrbit=!1,t.rotX=-82,t.rotY=0):C==="bottom"?(t.autoOrbit=!1,t.rotX=82,t.rotY=0):C==="back"?(t.autoOrbit=!1,t.rotX=-22,t.rotY=148):C==="orbit"&&(t.autoOrbit=!t.autoOrbit,S.classList.toggle("active",t.autoOrbit),t.autoOrbit&&!b&&(b=window.requestAnimationFrame(I))),T()})}),()=>{b&&window.cancelAnimationFrame(b)}}function Jt(){return{id:"out_demo9f4a",mode:"OUTPUT",tier:"DIAMOND",tierName:"钻石",durability:142680,maxDurability:15e4,infiniteDurability:!1,depleted:!1,capabilities:{rps:20,burst:40,analogSignal:!0,pulse:!0,batchFaces:!0,basicSensors:!0,neighborSensors:!0,pistonMovable:!0,localScan:!0,maxScanRadius:2,entityRadar:!0,voxelCamera:!0,maxCamWidth:32,maxCamHeight:22,chunkLeaseMaxSec:30,repairLabel:"钻石"},label:"Main Base Gate Controller",world:"world",x:142,y:68,z:-310,ownerUuid:"00000000-0000-0000-0000-000000000001",ownerName:"Alex",enabled:!0,chunkLoaded:!0,faces:{up:15,north:12,east:8,south:0,west:4,down:0},createdAt:Date.now()-864e5,lastApiCallAt:Date.now()-4e3,totalCalls:7320,serverTps:20,transport:"demo-preview"}}function vt(){return{id:"out_demo9f4a",world:"world",chunkLoaded:!0,coords:{x:142,y:68,z:-310,chunkX:8,chunkZ:-20},environment:{environment:"NORMAL",biome:"PLAINS",time:6420,isDay:!0,weather:"CLEAR",temperature:.8},light:{level:15,sky:15,block:9},neighbors:{up:{material:"REDSTONE_WIRE",blockData:"power=15",solid:!1,liquid:!1,light:15,skyLight:15,blockLight:0,power:15},north:{material:"REDSTONE_WIRE",blockData:"power=12",solid:!1,liquid:!1,light:14,skyLight:14,blockLight:6,power:12},east:{material:"CHEST",blockData:"facing=west",solid:!0,liquid:!1,light:12,skyLight:12,blockLight:8,power:0,container:{occupiedSlots:22,totalSlots:27,fillRatio:.815,comparatorSignal:12}},south:{material:"AIR",blockData:"air",solid:!1,liquid:!1,light:15,skyLight:15,blockLight:0,power:0},west:{material:"REDSTONE_LAMP",blockData:"lit=true",solid:!0,liquid:!1,light:15,skyLight:10,blockLight:15,power:4},down:{material:"SMOOTH_STONE",blockData:"smooth_stone",solid:!0,liquid:!1,light:0,skyLight:0,blockLight:0,power:0}},radar:{radius:8,players:1,mobs:2,others:0,entities:[{type:"PLAYER",distance:3.4,dx:1.2,dy:0,dz:3.1},{type:"IRON_GOLEM",distance:6.2,dx:-4.1,dy:0,dz:-4.5}]}}}function ft(){let n="";for(let s=0;s<22;s++)for(let i=0;i<32;i++){let c="66a6f5";s<5?c="4e8ee4":s>=16?c=(i+s)%3===0?"4d8936":"5d9c42":i>=8&&i<=23&&s>=7&&s<=15?i>=14&&i<=17&&s>=11?c="3f4756":(i===11||i===20)&&s===10?c="f59e0b":s===7?c="475569":c=(i+s)%2===0?"7e8491":"6f7582":i>=2&&i<=5&&s>=10&&s<=15&&(c=s<=12?"3a742c":"8a603e"),n+=c}return{id:"out_demo9f4a",face:"north",width:32,height:22,centerMaterial:"STONE_BRICKS",centerDistance:7.5,renderMs:.84,pixelsHex:n,summary:[{material:"STONE_BRICKS",pixels:120},{material:"GRASS_BLOCK",pixels:96}]}}function mt(){return{id:"out_demo9f4a",radius:2,oresMasked:!0,chunkLoaded:!0,palette:["REDSTONE_WIRE","CHEST","REDSTONE_LAMP","SMOOTH_STONE","GRASS_BLOCK","MASKED_STONE"],blocks:[[0,1,0,0],[0,0,-1,0],[0,0,-2,0],[1,0,0,1],[-1,0,0,2],[0,-1,0,3],[1,-1,0,3],[-1,-1,0,3],[0,-1,-1,4],[1,-1,-1,4],[-1,-1,1,4],[2,-2,-1,5],[-2,-2,1,5]]}}function Zt(t,a="voxelCamCanvas"){if(!t)return;const n=document.getElementById(a);if(!n)return;n.width=t.width,n.height=t.height;const s=n.getContext("2d");if(!s)return;const i=s.createImageData(t.width,t.height),c=t.pixelsHex,r=t.width*t.height;for(let o=0;o<r;o++){const u=o*6,d=o*4;i.data[d]=parseInt(c.slice(u,u+2),16)||0,i.data[d+1]=parseInt(c.slice(u+2,u+4),16)||0,i.data[d+2]=parseInt(c.slice(u+4,u+6),16)||0,i.data[d+3]=255}s.putImageData(i,0,0)}function Qt(t){return t==="MASKED_STONE"?"#52525b":t.includes("GRASS")?"#4d8f3a":t.includes("LEAVES")?"#366f2b":t.includes("WATER")?"#2563eb":t.includes("LAVA")?"#ea580c":t.includes("REDSTONE")?"#dc2626":t.includes("CHEST")||t.includes("BARREL")||t.includes("WOOD")||t.includes("PLANK")||t.includes("OAK")?"#9a6e43":t.includes("DIAMOND")||t.includes("PRISMARINE")?"#06b6d4":t.includes("GOLD")||t.includes("LAMP")||t.includes("GLOW")?"#eab308":t.includes("IRON")||t.includes("QUARTZ")?"#cbd5e1":t.includes("OBSIDIAN")||t.includes("BLACKSTONE")||t.includes("NETHERITE")?"#27272a":t.includes("GLASS")?"#7dd3fc":t.includes("SAND")?"#d6c78d":t.includes("DIRT")?"#7c5539":"#71717a"}function te(t,a){if(!t)return'<div class="card-sub" style="padding:26px 8px; text-align:center;">点击「扫描周围」查看防矿透 3D 分层切片图</div>';const n=t.radius,s=n*2+1,i=new Map;for(const[o,u,d,b]of t.blocks)u===a&&i.set(`${o},${d}`,t.palette[b]??"UNKNOWN");let c="";for(let o=-n;o<=n;o++)for(let u=-n;u<=n;u++){if(u===0&&o===0&&a===0){c+='<div class="slice-cell is-core" style="background:var(--accent-out);" title="APIBlock Core (0, 0, 0)">AB</div>';continue}const d=i.get(`${u},${o}`);if(!d)c+=`<div class="slice-cell" style="background:rgba(148,163,184,0.06);" title="AIR (${u}, ${a}, ${o})"></div>`;else{const b=Qt(d),T=d.replace("_BLOCK","").slice(0,2);c+=`<div class="slice-cell" style="background:${b};" title="${h(d)} (${u}, ${a}, ${o})">${h(T)}</div>`}}return`
     <div style="display:flex; justify-content:center; margin-bottom:10px;">
-      <div class="seg-control">${Array.from({length:e},(o,p)=>p-a).map(o=>`<button type="button" class="seg-btn ${o===s?"active":""}" data-slice-y="${o}" style="padding:3px 7px; font-size:11px;">Y${o>=0?`+${o}`:o}</button>`).join("")}</div>
+      <div class="seg-control">${Array.from({length:s},(o,u)=>u-n).map(o=>`<button type="button" class="seg-btn ${o===a?"active":""}" data-slice-y="${o}" style="padding:3px 7px; font-size:11px;">Y${o>=0?`+${o}`:o}</button>`).join("")}</div>
     </div>
-    <div class="slice-grid" style="grid-template-columns: repeat(${e}, 1fr);">
+    <div class="slice-grid" style="grid-template-columns: repeat(${s}, 1fr);">
       ${c}
     </div>
     <div class="card-sub mono" style="text-align:center; margin-top:8px; font-size:11px;">
       悬停方块查看材质 · ${t.oresMasked?"深埋矿物已自动脱敏":"标准模式"} · N(-Z) 在上
-    </div>`}function Zt(t){if(t.length<2)return'<div class="card-sub" style="padding:12px 0;">信号波动趋势将在接收到多次变化后自动绘制。</div>';const s=320,a=58,e=t.map((c,r)=>{const o=r/Math.max(1,t.length-1)*(s-8)+4,p=a-6-Math.max(0,Math.min(15,c))/15*(a-12);return`${o.toFixed(1)},${p.toFixed(1)}`}).join(" "),i=`4,${a-6} ${e} ${(s-4).toFixed(1)},${a-6}`;return`
-    <svg viewBox="0 0 ${s} ${a}" style="width:100%; height:64px; display:block;" role="img" aria-label="Signal Waveform">
+    </div>`}function ht(t){if(t.length<2)return'<div class="card-sub" style="padding:12px 0;">信号波动趋势将在接收到多次变化后自动绘制。</div>';const a=320,n=58,s=t.map((c,r)=>{const o=r/Math.max(1,t.length-1)*(a-8)+4,u=n-6-Math.max(0,Math.min(15,c))/15*(n-12);return`${o.toFixed(1)},${u.toFixed(1)}`}).join(" "),i=`4,${n-6} ${s} ${(a-4).toFixed(1)},${n-6}`;return`
+    <svg viewBox="0 0 ${a} ${n}" style="width:100%; height:64px; display:block;" role="img" aria-label="Signal Waveform">
       <defs>
         <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="var(--accent-in)" stop-opacity="0.32"/>
@@ -312,30 +312,30 @@ stream.addEventListener("state", (event) => {
         </linearGradient>
       </defs>
       <polygon points="${i}" fill="url(#sparkFill)"/>
-      <polyline points="${e}" fill="none" stroke="var(--accent-in)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`}zt();const S=document.getElementById("app");let j=null,mt;function x(t){j||(j=document.createElement("div"),j.className="toast",document.body.appendChild(j)),j.textContent=t,j.classList.add("show"),window.clearTimeout(mt),mt=window.setTimeout(()=>j==null?void 0:j.classList.remove("show"),2500)}const at=new URL(window.location.href),nt=at.pathname.replace(/\/+$/,"")||"/",bt=at.searchParams.get("token")??"",Qt=at.searchParams.get("demo")==="1"||nt==="/demo",$t=nt.match(/^\/b\/([^/]+)$/);Qt?gt("out_demo9f4a","demo_token_preview",!0):$t?gt(decodeURIComponent($t[1]),bt,!1):nt==="/admin"?ee(bt):te();async function te(){let t="正在检测 API 服务状态...",s=!1;const a=()=>{var e;S.innerHTML=`
+      <polyline points="${s}" fill="none" stroke="var(--accent-in)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`}qt();const A=document.getElementById("app");let G=null,bt;function E(t){G||(G=document.createElement("div"),G.className="toast",document.body.appendChild(G)),G.textContent=t,G.classList.add("show"),window.clearTimeout(bt),bt=window.setTimeout(()=>G==null?void 0:G.classList.remove("show"),2500)}const nt=new URL(window.location.href),it=nt.pathname.replace(/\/+$/,"")||"/",gt=nt.searchParams.get("token")??"",ee=nt.searchParams.get("demo")==="1"||it==="/demo",$t=it.match(/^\/b\/([^/]+)$/);ee?yt("out_demo9f4a","demo_token_preview",!0):$t?yt(decodeURIComponent($t[1]),gt,!1):it==="/admin"?ae(gt):se();async function se(){let t="正在检测 API 服务状态...",a=!1;const n=()=>{var s;A.innerHTML=`
       <div class="shell">
         <header class="nav-bar">
           <div class="brand-group">
-            <div class="brand-emblem out">${b.cube}</div>
+            <div class="brand-emblem out">${g.cube}</div>
             <div class="brand-meta">
               <div class="brand-title-row">
                 <h1 class="brand-title">APIBlock Studio</h1>
-                <span class="pill ${s?"pill-ok":"pill-neutral"}">${s?"ONLINE":"STANDBY"}</span>
+                <span class="pill ${a?"pill-ok":"pill-neutral"}">${a?"ONLINE":"STANDBY"}</span>
               </div>
-              <div class="brand-sub">${m(t)}</div>
+              <div class="brand-sub">${h(t)}</div>
             </div>
           </div>
           <div class="nav-actions">
-            ${X()}
-            <a class="btn btn-sm" href="/?demo=1">${b.eye}<span>交互演示</span></a>
+            ${J()}
+            <a class="btn btn-sm" href="/?demo=1">${g.eye}<span>交互演示</span></a>
           </div>
         </header>
 
         <div class="landing-wrap">
           <div class="card">
             <div class="landing-hero">
-              <div class="brand-emblem out" style="width:58px; height:58px; margin:0 auto; border-radius:16px;">${b.cube}</div>
+              <div class="brand-emblem out" style="width:58px; height:58px; margin:0 auto; border-radius:16px;">${g.cube}</div>
               <h2 class="landing-title">Minecraft Redstone-to-API Studio</h2>
               <p class="card-sub" style="max-width:460px; margin:0 auto;">
                 在游戏内放置 APIBlock 后直接点击聊天链接进入该方块的 3D 控制台与接口文档；或将方块链接 / 管理员链接粘贴到下方打开。
@@ -344,57 +344,57 @@ stream.addEventListener("state", (event) => {
             <div style="display:flex; flex-direction:column; gap:10px;">
               <input id="quickUrl" class="input mono" placeholder="粘贴完整链接，例如 /b/out_xxxx?token=... 或 /admin?token=..." />
               <div style="display:flex; flex-wrap:wrap; gap:10px;">
-                <button type="button" class="btn btn-primary" id="btnGo" style="flex:1;">${b.external}<span>打开控制台</span></button>
-                <a class="btn" href="/?demo=1">${b.play}<span>体验离线演示模式</span></a>
+                <button type="button" class="btn btn-primary" id="btnGo" style="flex:1;">${g.external}<span>打开控制台</span></button>
+                <a class="btn" href="/?demo=1">${g.play}<span>体验离线演示模式</span></a>
               </div>
             </div>
           </div>
         </div>
-      </div>`,V(S),(e=document.getElementById("btnGo"))==null||e.addEventListener("click",()=>{const i=document.getElementById("quickUrl").value.trim();if(i)try{const c=new URL(i,window.location.origin);window.location.href=c.pathname+c.search}catch{x("请输入有效的方块或管理员链接")}})};a();try{const e=await Pt();if(e.ok){s=!0;const i=e.data;t=`通道: ${String(i.transport??"direct")} · MC ${String(i.mcVersion??"")} · TPS ${String(i.tps??"20.0")}`}else t=`API 服务状态异常 (HTTP ${e.status})`}catch{t="未检测到本地或边缘 API 连接（可使用右上角「交互演示」体验界面）"}a()}function gt(t,s,a){let e=a?Xt():null,i=null,c=a,r="north",o="curl",p=!1,d=null,$=a?vt():null,w=a?ft():null,C=a?ht():null,R=0,O=!1,D=!1,k=null;const E={rotX:-26,rotY:-36,autoOrbit:!1},I={north:15,south:15,east:15,west:15,up:15,down:15},K=[],W=a?[4,6,12,12,8,15,10,12,15]:[],it={};function kt(n){K.unshift({time:new Date().toTimeString().slice(0,8),text:n}),K.length>28&&K.pop()}function P(n){if(e)for(const f of F){const h=e.faces[f],v=n.faces[f];h!==v&&kt(`${f.toUpperCase()} (${pt[f].zh}): ${h} -> ${v}`)}let l=0;for(const f of F){const h=n.faces[f]??0;h>0&&(I[f]=h),h>l&&(l=h)}W.push(l),W.length>24&&W.shift(),e=n,i=null,g()}async function xt(){var n;if(a){g();return}if(!s){i="链接缺少访问密钥 (?token=...)。请在游戏内右键点击你的 APIBlock 获取完整直达链接。",g();return}g();try{const l=await Q(t,s);if(!l.ok){const f=l.data;i=String(f.error??`加载失败 (HTTP ${l.status})`),g();return}P(l.data),wt(),((n=l.data.capabilities)==null?void 0:n.basicSensors)!==!1&&tt()}catch(l){i=`无法连接至 API 服务器：${String(l)}`,g()}}function wt(){if(a)return;const n=new EventSource(`/api/v1/blocks/${encodeURIComponent(t)}/stream?token=${encodeURIComponent(s)}`);n.onopen=()=>{c=!0,g()},n.addEventListener("state",l=>{try{P(JSON.parse(l.data))}catch{}}),n.onerror=()=>{c=!1,g()}}async function tt(){if(a){$=vt(),g();return}const n=await Bt(t,s);n.ok&&($=n.data,g())}async function St(){var l;if(a){C=ht(),R=0,g(),x("已刷新周边 3D 分层切片 (演示数据)");return}D=!0,g();const n=await Dt(t,s,((l=e==null?void 0:e.capabilities)==null?void 0:l.maxScanRadius)??2);if(D=!1,n.ok)C=n.data,R=0,g();else{const f=n.data;x(String(f.error??`扫描失败 (${n.status})`)),g()}}async function Et(n){if(a){w={...ft(),face:n},g(),x(`已拍摄 ${n.toUpperCase()} 视野快照 (演示数据)`);return}O=!0,g();const l=await Rt(t,s,n);if(O=!1,l.ok)w=l.data,g();else{const f=l.data;x(String(f.error??`抓拍失败 (${l.status})`)),g()}}async function G(n,l,f){if(!e)return;const h=Math.max(0,Math.min(15,Math.round(l)));if(e.faces[n]=h,h>0&&(I[n]=h),a){e.durability&&e.durability>0&&(e.durability-=1),P({...e,faces:{...e.faces}}),f&&h>0&&window.setTimeout(()=>{e&&(e.faces[n]=0,P({...e,faces:{...e.faces}}))},f);return}g();const v=await dt(e.id,s,n,{power:h,...f?{durationMs:f}:{}});if(v.status===429){x("请求频率过高，已触发服务器限流保护");return}if(!v.ok){const A=v.data;x(String(A.error??`更新失败 (${v.status})`));return}P(v.data)}async function ot(n){if(!e)return;const l={};for(const h of F)l[h]=n;if(a){for(const h of F)e.faces[h]=n;P({...e,faces:{...e.faces}}),x(n>0?"已开启全部 6 个面":"已关闭全部 6 个面");return}const f=await Ct(e.id,s,l);if(!f.ok){const h=f.data;x(String(h.error??`批量操作失败 (${f.status})`));return}P(f.data),x(n>0?"已开启全部 6 个面 (15)":"已关闭全部 6 个面 (0)")}function g(){if(k==null||k(),k=null,i){S.innerHTML=`
+      </div>`,Z(A),(s=document.getElementById("btnGo"))==null||s.addEventListener("click",()=>{const i=document.getElementById("quickUrl").value.trim();if(i)try{const c=new URL(i,window.location.origin);window.location.href=c.pathname+c.search}catch{E("请输入有效的方块或管理员链接")}})};n();try{const s=await Rt();if(s.ok){a=!0;const i=s.data;t=`通道: ${String(i.transport??"direct")} · MC ${String(i.mcVersion??"")} · TPS ${String(i.tps??"20.0")}`}else t=`API 服务状态异常 (HTTP ${s.status})`}catch{t="未检测到本地或边缘 API 连接（可使用右上角「交互演示」体验界面）"}n()}function yt(t,a,n){let s=n?Jt():null,i=null,c=n,r="north",o="curl",u=!1,d=null,b=n?vt():null,T=n?ft():null,I=n?mt():null,z=0,B=!1,j=!1,S=null;const C={rotX:-26,rotY:-36,autoOrbit:!1},M={north:15,south:15,east:15,west:15,up:15,down:15},K=[],V=n?[4,6,12,12,8,15,10,12,15]:[],ot={};function wt(e){K.unshift({time:new Date().toTimeString().slice(0,8),text:e}),K.length>28&&K.pop()}let rt=!1;function R(e){const l=s;if(l)for(const p of q){const w=l.faces[p],O=e.faces[p];w!==O&&wt(`${p.toUpperCase()} (${ut[p].zh}): ${w} -> ${O}`)}let v=0;for(const p of q){const w=e.faces[p]??0;w>0&&(M[p]=w),w>v&&(v=w)}V.push(v),V.length>24&&V.shift();const m=!rt||!l||l.enabled!==e.enabled||l.depleted!==e.depleted||l.chunkLoaded!==e.chunkLoaded||l.label!==e.label||l.mode!==e.mode||l.tier!==e.tier;s=e,i=null,m?k():Q(e)}function Q(e){var U;Kt(e.mode,e.faces,r);const l=document.getElementById("liveCoords");l&&(l.textContent=`${e.id} · ${e.world} (${e.x}, ${e.y}, ${e.z}) · ${e.ownerName}`);const v=e.serverTps??20,m=document.getElementById("liveTpsPill");if(m&&(m.textContent=`TPS ${v.toFixed(1)}`,m.className=`pill ${v>=19?"pill-ok":v>=16.5?"pill-warn":"pill-danger"} mono`),!e.infiniteDurability){const L=Math.round(Math.max(0,e.durability??0)/Math.max(1,e.maxDurability??1)*100),$=document.getElementById("liveDurBar");$&&($.style.width=`${L}%`,$.className=`dur-fill ${L>50?"dur-high":L>20?"dur-mid":"dur-low"}`);const x=document.getElementById("liveDurText");x&&(x.textContent=`耐久 ${L}% (${(e.durability??0).toLocaleString()} / ${(e.maxDurability??0).toLocaleString()})`)}const p=e.mode==="OUTPUT",w=((U=e.capabilities)==null?void 0:U.analogSignal)!==!1;for(const L of q){const $=e.faces[L]??0,x=document.querySelector(`[data-select-face="${L}"]`);if(!x)continue;x.classList.toggle("selected",r===L),x.classList.toggle("active-out",p&&$>0),x.classList.toggle("active-in",!p&&$>0);const N=x.querySelector(".face-num");if(N&&(N.textContent=p?w?String($):$>0?"ON":"OFF":String($),N.className=`face-num ${$>0?p?"out":"in":"zero"}`),p){const P=x.querySelector(`[data-slider-face="${L}"]`);if(P&&document.activeElement!==P){P.value=String($);const _=Math.round($/15*100);P.style.background=`linear-gradient(90deg, var(--accent-out) ${_}%, var(--slider-track) ${_}%)`}const F=x.querySelector(`[data-toggle-face="${L}"]`);F&&F.classList.toggle("on",$>0)}else x.querySelectorAll(".led-cell").forEach((F,_)=>F.classList.toggle("lit",_<$))}const O=document.getElementById("liveSparkWrap");O&&(O.innerHTML=ht(V))}async function St(){var e;if(n){k();return}if(!a){i="链接缺少访问密钥 (?token=...)。请在游戏内右键点击你的 APIBlock 获取完整直达链接。",k();return}k();try{const l=await tt(t,a);if(!l.ok){const v=l.data;i=String(v.error??`加载失败 (HTTP ${l.status})`),k();return}R(l.data),Et(),((e=l.data.capabilities)==null?void 0:e.basicSensors)!==!1&&et()}catch(l){i=`无法连接至 API 服务器：${String(l)}`,k()}}function Et(){if(n)return;const e=new EventSource(`/api/v1/blocks/${encodeURIComponent(t)}/stream?token=${encodeURIComponent(a)}`);e.onopen=()=>{c=!0,k()},e.addEventListener("state",l=>{try{R(JSON.parse(l.data))}catch{}}),e.onerror=()=>{c=!1,k()}}async function et(){if(n){b=vt(),k();return}const e=await Nt(t,a);e.ok&&(b=e.data,k())}async function Lt(){var l;if(n){I=mt(),z=0,k(),E("已刷新周边 3D 分层切片 (演示数据)");return}j=!0,k();const e=await zt(t,a,((l=s==null?void 0:s.capabilities)==null?void 0:l.maxScanRadius)??2);if(j=!1,e.ok)I=e.data,z=0,k();else{const v=e.data;E(String(v.error??`扫描失败 (${e.status})`)),k()}}async function Tt(e){if(n){T={...ft(),face:e},k(),E(`已拍摄 ${e.toUpperCase()} 视野快照 (演示数据)`);return}B=!0,k();const l=await Ut(t,a,e);if(B=!1,l.ok)T=l.data,k();else{const v=l.data;E(String(v.error??`抓拍失败 (${l.status})`)),k()}}async function W(e,l,v){if(!s)return;const m=Math.max(0,Math.min(15,Math.round(l)));if(s.faces[e]=m,m>0&&(M[e]=m),n){s.durability&&s.durability>0&&(s.durability-=1),R({...s,faces:{...s.faces}}),v&&m>0&&window.setTimeout(()=>{s&&(s.faces[e]=0,R({...s,faces:{...s.faces}}))},v);return}Q(s);const p=await dt(s.id,a,e,{power:m,...v?{durationMs:v}:{}});if(p.status===429){E("请求频率过高，已触发服务器限流保护");return}if(!p.ok){const w=p.data;E(String(w.error??`更新失败 (${p.status})`));return}R(p.data)}async function lt(e){if(!s)return;const l={};for(const m of q)l[m]=e;if(n){for(const m of q)s.faces[m]=e;R({...s,faces:{...s.faces}}),E(e>0?"已开启全部 6 个面":"已关闭全部 6 个面");return}const v=await Mt(s.id,a,l);if(!v.ok){const m=v.data;E(String(m.error??`批量操作失败 (${v.status})`));return}R(v.data),E(e>0?"已开启全部 6 个面 (15)":"已关闭全部 6 个面 (0)")}function k(){if(S==null||S(),S=null,i){A.innerHTML=`
         <div class="shell">
           <header class="nav-bar">
             <div class="brand-group">
-              <div class="brand-emblem out">${b.cube}</div>
+              <div class="brand-emblem out">${g.cube}</div>
               <div class="brand-meta"><h1 class="brand-title">APIBlock Studio</h1></div>
             </div>
-            <div class="nav-actions">${X()}</div>
+            <div class="nav-actions">${J()}</div>
           </header>
           <div class="landing-wrap">
             <div class="card">
               <h2 class="card-title" style="margin-bottom:8px;">无法打开 APIBlock</h2>
-              <p class="card-sub" style="margin-bottom:18px;">${m(i)}</p>
+              <p class="card-sub" style="margin-bottom:18px;">${h(i)}</p>
               <a href="/" class="btn btn-primary">返回首页</a>
             </div>
           </div>
-        </div>`,V(S);return}if(!e){S.innerHTML=`
+        </div>`,Z(A);return}if(!s){A.innerHTML=`
         <div class="shell">
           <div class="landing-wrap">
             <div class="card" style="text-align:center; padding:40px;">
               <h2 class="card-title">正在连接 Minecraft 服务器...</h2>
-              <p class="card-sub mono" style="margin-top:6px;">${m(t)}</p>
+              <p class="card-sub mono" style="margin-top:6px;">${h(t)}</p>
             </div>
           </div>
-        </div>`;return}const n=e,l=n.mode==="OUTPUT",f=n.tier??"IRON",h=f.toLowerCase(),v=n.capabilities,A=n.serverTps??20,U=A>=19?"pill-ok":A>=16.5?"pill-warn":"pill-danger",H=ut(n,s,p,r,o),B=n.infiniteDurability?100:Math.round(Math.max(0,n.durability??0)/Math.max(1,n.maxDurability??1)*100),L=n.infiniteDurability?"dur-eternal":B>50?"dur-high":B>20?"dur-mid":"dur-low";S.innerHTML=`
+        </div>`;return}const e=s,l=e.mode==="OUTPUT",v=e.tier??"IRON",m=v.toLowerCase(),p=e.capabilities,w=e.serverTps??20,O=w>=19?"pill-ok":w>=16.5?"pill-warn":"pill-danger",U=pt(e,a,u,r,o),L=e.infiniteDurability?100:Math.round(Math.max(0,e.durability??0)/Math.max(1,e.maxDurability??1)*100),$=e.infiniteDurability?"dur-eternal":L>50?"dur-high":L>20?"dur-mid":"dur-low";A.innerHTML=`
       <div class="shell">
         <header class="nav-bar">
           <div class="brand-group">
-            <div class="brand-emblem ${l?"out":"in"}">${l?b.signalOut:b.signalIn}</div>
+            <div class="brand-emblem ${l?"out":"in"}">${l?g.signalOut:g.signalIn}</div>
             <div class="brand-meta">
               <div class="brand-title-row">
-                <h1 class="brand-title">${m(n.label||n.id)}</h1>
+                <h1 class="brand-title">${h(e.label||e.id)}</h1>
                 <span class="pill ${l?"pill-out":"pill-in"}">${l?"OUTPUT":"INPUT"}</span>
-                <span class="pill pill-tier-${h}">${m(n.tierName??f)} ${v?`· ${v.rps} RPS`:""}</span>
-                ${a?'<span class="pill pill-admin">DEMO</span>':""}
-                ${n.enabled?"":'<span class="pill pill-danger">已熔断</span>'}
-                ${n.depleted?'<span class="pill pill-warn">耐久耗尽</span>':""}
+                <span class="pill pill-tier-${m}">${h(e.tierName??v)} ${p?`· ${p.rps} RPS`:""}</span>
+                ${n?'<span class="pill pill-admin">DEMO</span>':""}
+                ${e.enabled?"":'<span class="pill pill-danger">已熔断</span>'}
+                ${e.depleted?'<span class="pill pill-warn">耐久耗尽</span>':""}
               </div>
-              <div class="brand-sub mono">
-                ${m(n.id)} · ${m(n.world)} (${n.x}, ${n.y}, ${n.z}) · ${m(n.ownerName)}
+              <div class="brand-sub mono" id="liveCoords">
+                ${h(e.id)} · ${h(e.world)} (${e.x}, ${e.y}, ${e.z}) · ${h(e.ownerName)}
               </div>
               <div class="dur-strip">
-                <div class="dur-track"><div class="dur-fill ${L}" style="width:${B}%"></div></div>
-                <span class="mono" style="font-size:11.5px; color:var(--text-secondary);">
-                  ${n.infiniteDurability?"INFINITE DURABILITY (NETHER STAR)":`耐久 ${B}% (${(n.durability??0).toLocaleString()} / ${(n.maxDurability??0).toLocaleString()})`}
+                <div class="dur-track"><div class="dur-fill ${$}" id="liveDurBar" style="width:${L}%"></div></div>
+                <span class="mono" id="liveDurText" style="font-size:11.5px; color:var(--text-secondary);">
+                  ${e.infiniteDurability?"INFINITE DURABILITY (NETHER STAR)":`耐久 ${L}% (${(e.durability??0).toLocaleString()} / ${(e.maxDurability??0).toLocaleString()})`}
                 </span>
               </div>
             </div>
@@ -404,23 +404,23 @@ stream.addEventListener("state", (event) => {
             <span class="status-chip ${c?"live":""}">
               <span class="live-dot"></span>${c?"LIVE":"重连中"}
             </span>
-            <span class="pill ${U} mono">TPS ${A.toFixed(1)}</span>
-            ${X()}
-            <button type="button" class="btn btn-sm" id="btnRename" title="重命名">${b.edit}<span>重命名</span></button>
-            <button type="button" class="btn btn-sm btn-primary" id="btnCopyUrl">${b.copy}<span>复制链接</span></button>
+            <span class="pill ${O} mono" id="liveTpsPill">TPS ${w.toFixed(1)}</span>
+            ${J()}
+            <button type="button" class="btn btn-sm" id="btnRename" title="重命名">${g.edit}<span>重命名</span></button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnCopyUrl">${g.copy}<span>复制链接</span></button>
           </div>
         </header>
 
-        ${n.chunkLoaded?"":`<div class="banner banner-warn">
+        ${e.chunkLoaded?"":`<div class="banner banner-warn">
                 <span>当前方块所在区块未加载。${l?"可先设定目标强度，或临时唤醒该区块。":"点击右侧按钮可临时加载区块以读取最新红石与传感数据。"}</span>
-                ${v&&v.chunkLeaseMaxSec>0?'<button type="button" class="btn btn-sm btn-soft-warn" id="btnWakeChunk">唤醒区块 (30s)</button>':""}
+                ${p&&p.chunkLeaseMaxSec>0?'<button type="button" class="btn btn-sm btn-soft-warn" id="btnWakeChunk">唤醒区块 (30s)</button>':""}
               </div>`}
 
-        ${n.depleted?`<div class="banner banner-danger">
-                <span>耐久已耗尽。请在游戏内手持 <strong>${m((v==null?void 0:v.repairLabel)??"对应材料")}</strong> 潜行右键方块修复（每次恢复 25%），原有线路与链接均完整保留。</span>
+        ${e.depleted?`<div class="banner banner-danger">
+                <span>耐久已耗尽。请在游戏内手持 <strong>${h((p==null?void 0:p.repairLabel)??"对应材料")}</strong> 潜行右键方块修复（每次恢复 25%），原有线路与链接均完整保留。</span>
               </div>`:""}
 
-        ${n.enabled?"":'<div class="banner banner-danger"><span>该 APIBlock 已被管理员熔断暂停，写入请求暂不生效。</span></div>'}
+        ${e.enabled?"":'<div class="banner banner-danger"><span>该 APIBlock 已被管理员熔断暂停，写入请求暂不生效。</span></div>'}
 
         <div class="workspace-grid">
           <!-- Left Column: Interactive 3D Cube + 6-Face Control Deck + Spatial Visualizers -->
@@ -428,37 +428,37 @@ stream.addEventListener("state", (event) => {
             <section class="card">
               <div class="card-head">
                 <div class="card-title-wrap">
-                  ${b.cube}
+                  ${g.cube}
                   <h2 class="card-title">${l?"六面红石输出控制台":"六面红石输入遥测"}</h2>
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-                  ${l?(v==null?void 0:v.batchFaces)!==!1?`
-                      <button type="button" class="btn btn-sm btn-output" id="btnAllOn">${b.power}<span>全开 (15)</span></button>
+                  ${l?(p==null?void 0:p.batchFaces)!==!1?`
+                      <button type="button" class="btn btn-sm btn-output" id="btnAllOn">${g.power}<span>全开 (15)</span></button>
                       <button type="button" class="btn btn-sm" id="btnAllOff">全关 (0)</button>
-                    `:'<span class="pill pill-neutral">铁制解锁批量控制</span>':`<button type="button" class="btn btn-sm" id="btnRefreshInput">${b.refresh}<span>刷新</span></button>`}
+                    `:'<span class="pill pill-neutral">铁制解锁批量控制</span>':`<button type="button" class="btn btn-sm" id="btnRefreshInput">${g.refresh}<span>刷新</span></button>`}
                 </div>
               </div>
 
-              ${Yt(n.mode,f,n.faces,r,E)}
+              ${Xt(e.mode,v,e.faces,r,C)}
 
               <div class="faces-grid">
-                ${F.map(T=>Lt(n,T,r===T)).join("")}
+                ${q.map(x=>Ct(e,x,r===x)).join("")}
               </div>
             </section>
 
-            ${Tt(n,$,w,C,R,r,O,D,s)}
+            ${Ot(e,b,T,I,z,r,B,j,a)}
 
             ${l?"":`<section class="card">
                     <div class="card-head">
                       <div class="card-title-wrap">
-                        ${b.pulse}
+                        ${g.pulse}
                         <h2 class="card-title">实时信号波形与变更日志</h2>
                       </div>
                       <span class="card-sub">SSE 毫秒级推送</span>
                     </div>
-                    ${Zt(W)}
+                    <div id="liveSparkWrap">${ht(V)}</div>
                     <div style="margin-top:10px; max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
-                      ${K.length===0?'<div class="card-sub">等待游戏内输入红石信号变化...</div>':K.map(T=>`<div class="neighbor-row mono"><span>${m(T.text)}</span><span style="color:var(--text-tertiary);">${T.time}</span></div>`).join("")}
+                      ${K.length===0?'<div class="card-sub">等待游戏内输入红石信号变化...</div>':K.map(x=>`<div class="neighbor-row mono"><span>${h(x.text)}</span><span style="color:var(--text-tertiary);">${x.time}</span></div>`).join("")}
                     </div>
                   </section>`}
           </div>
@@ -468,12 +468,12 @@ stream.addEventListener("state", (event) => {
             <section class="card">
               <div class="card-head">
                 <div class="card-title-wrap">
-                  ${b.terminal}
+                  ${g.terminal}
                   <h2 class="card-title">API 文档预览与在线调试</h2>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center;">
-                  <button type="button" class="btn btn-sm" id="btnMaskToken">${b.lock}<span>${p?"显示密钥":"脱敏密钥"}</span></button>
-                  <button type="button" class="btn btn-sm btn-primary" id="btnCopyCode">${b.copy}<span>复制</span></button>
+                  <button type="button" class="btn btn-sm" id="btnMaskToken">${g.lock}<span>${u?"显示密钥":"脱敏密钥"}</span></button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btnCopyCode">${g.copy}<span>复制</span></button>
                 </div>
               </div>
 
@@ -487,13 +487,13 @@ stream.addEventListener("state", (event) => {
                 </div>
               </div>
 
-              <pre class="code-block"><code>${m(H)}</code></pre>
+              <pre class="code-block"><code>${h(U)}</code></pre>
 
               <div class="playground-bar">
                 <span style="font-size:13px; font-weight:650;">当前选中面：<span class="mono">${r.toUpperCase()}</span></span>
                 <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                  <button type="button" class="btn btn-sm" id="btnTestGet">${b.play}<span>测试 GET</span></button>
-                  ${l?(v==null?void 0:v.pulse)!==!1?`<button type="button" class="btn btn-sm btn-output" id="btnTestPulse">${b.pulse}<span>500ms 脉冲</span></button>`:"":'<button type="button" class="btn btn-sm btn-primary" id="btnTestRaw">测试 ?format=raw</button>'}
+                  <button type="button" class="btn btn-sm" id="btnTestGet">${g.play}<span>测试 GET</span></button>
+                  ${l?(p==null?void 0:p.pulse)!==!1?`<button type="button" class="btn btn-sm btn-output" id="btnTestPulse">${g.pulse}<span>500ms 脉冲</span></button>`:"":'<button type="button" class="btn btn-sm btn-primary" id="btnTestRaw">测试 ?format=raw</button>'}
                 </div>
               </div>
 
@@ -504,65 +504,69 @@ stream.addEventListener("state", (event) => {
                   ${d.headers["x-ratelimit-remaining"]?`<span>剩余配额 ${d.headers["x-ratelimit-remaining"]}</span>`:""}
                   ${d.headers["x-server-tps"]?`<span>TPS ${d.headers["x-server-tps"]}</span>`:""}
                 </div>
-                <pre class="code-block" style="max-height:190px;"><code>${m(typeof d.data=="string"?d.data:JSON.stringify(d.data,null,2))}</code></pre>`:'<div class="card-sub">点击上方按钮可直接向你的服务器发起真实请求并检查响应头与 JSON。</div>'}
+                <pre class="code-block" style="max-height:190px;"><code>${h(typeof d.data=="string"?d.data:JSON.stringify(d.data,null,2))}</code></pre>`:'<div class="card-sub">点击上方按钮可直接向你的服务器发起真实请求并检查响应头与 JSON。</div>'}
 
               <div style="margin-top:18px;">
+                <div class="card-title" style="font-size:13.5px; margin-bottom:8px;">当前等级特性矩阵 (${h(e.tierName??v)})</div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px;">
+                  ${At(p)}
+                </div>
                 <div class="card-title" style="font-size:13.5px; margin-bottom:4px;">完整端点清单</div>
-                ${jt(n)}
+                ${Ft(e)}
               </div>
             </section>
           </div>
         </div>
-      </div>`,At(),Vt(w)}function Lt(n,l,f){var B,L;const h=pt[l],v=n.faces[l]??0,A=n.mode==="OUTPUT",U=v>0?A?"active-out":"active-in":"";if(A){const T=((B=n.capabilities)==null?void 0:B.analogSignal)!==!1,q=((L=n.capabilities)==null?void 0:L.pulse)!==!1,_=Math.round(v/15*100);return`
-        <div class="face-tile ${U} ${f?"selected":""}" data-select-face="${l}">
+      </div>`,rt=!0,It(),Zt(T)}function At(e){return e?[["0-15 模拟强度",e.analogSignal],["定时脉冲",e.pulse],["批量多面写入",e.batchFaces],["光照与天气传感",e.basicSensors],["邻接方块与容器",e.neighborSensors],["活塞与飞行器推动",e.pistonMovable],[`3D 扫描 (r<=${e.maxScanRadius})`,e.localScan],["实体雷达",e.entityRadar],["防透视体素相机",e.voxelCamera],[`按需区块加载 (${e.chunkLeaseMaxSec}s)`,e.chunkLeaseMaxSec>0]].map(([v,m])=>`<span class="pill ${m?"pill-ok":"pill-neutral"}" style="${m?"":"opacity:0.55;"}">${h(v)}</span>`).join(""):""}function Ct(e,l,v){var L,$;const m=ut[l],p=e.faces[l]??0,w=e.mode==="OUTPUT",O=p>0?w?"active-out":"active-in":"";if(w){const x=((L=e.capabilities)==null?void 0:L.analogSignal)!==!1,N=(($=e.capabilities)==null?void 0:$.pulse)!==!1,P=Math.round(p/15*100);return`
+        <div class="face-tile ${O} ${v?"selected":""}" data-select-face="${l}">
           <div class="face-top">
             <div class="face-label-group">
-              <span class="face-code">${h.label}</span>
-              <span class="face-zh">${h.zh}</span>
-              <span class="face-axis">${h.axis}</span>
+              <span class="face-code">${m.label}</span>
+              <span class="face-zh">${m.zh}</span>
+              <span class="face-axis">${m.axis}</span>
             </div>
-            <div class="face-num ${v>0?"out":"zero"}">${T?v:v>0?"ON":"OFF"}</div>
+            <div class="face-num ${p>0?"out":"zero"}">${x?p:p>0?"ON":"OFF"}</div>
           </div>
-          ${T?`<input type="range" min="0" max="15" value="${v}" class="apple-slider"
-                   style="background:linear-gradient(90deg, var(--accent-out) ${_}%, var(--slider-track) ${_}%);"
+          ${x?`<input type="range" min="0" max="15" value="${p}" class="apple-slider"
+                   style="background:linear-gradient(90deg, var(--accent-out) ${P}%, var(--slider-track) ${P}%);"
                    data-slider-face="${l}" />`:'<div class="card-sub" style="margin:6px 0 12px;">木制仅支持开关（石制解锁 0-15）</div>'}
           <div class="face-actions">
-            ${T?`<div class="preset-pills">
+            ${x?`<div class="preset-pills">
                     <button type="button" class="btn btn-xs" data-preset-face="${l}" data-val="0">0</button>
                     <button type="button" class="btn btn-xs" data-preset-face="${l}" data-val="1">1</button>
                     <button type="button" class="btn btn-xs" data-preset-face="${l}" data-val="8">8</button>
                     <button type="button" class="btn btn-xs" data-preset-face="${l}" data-val="15">15</button>
                   </div>`:'<span class="card-sub mono" style="font-size:11px;">BINARY</span>'}
             <div style="display:flex; align-items:center; gap:8px;">
-              ${q?`<button type="button" class="btn btn-xs" data-pulse-face="${l}" title="发送 500ms 脉冲">${b.pulse}</button>`:""}
-              <button type="button" class="ios-switch ${v>0?"on":""}" data-toggle-face="${l}" aria-label="Toggle ${h.label}"></button>
+              ${N?`<button type="button" class="btn btn-xs" data-pulse-face="${l}" title="发送 500ms 脉冲">${g.pulse}</button>`:""}
+              <button type="button" class="ios-switch ${p>0?"on":""}" data-toggle-face="${l}" aria-label="Toggle ${m.label}"></button>
             </div>
           </div>
-        </div>`}const H=Array.from({length:15},(T,q)=>`<div class="led-cell ${q<v?"lit":""}"></div>`).join("");return`
-      <div class="face-tile ${U} ${f?"selected":""}" data-select-face="${l}">
+        </div>`}const U=Array.from({length:15},(x,N)=>`<div class="led-cell ${N<p?"lit":""}"></div>`).join("");return`
+      <div class="face-tile ${O} ${v?"selected":""}" data-select-face="${l}">
         <div class="face-top">
           <div class="face-label-group">
-            <span class="face-code">${h.label}</span>
-            <span class="face-zh">${h.zh}</span>
-            <span class="face-axis">${h.axis}</span>
+            <span class="face-code">${m.label}</span>
+            <span class="face-zh">${m.zh}</span>
+            <span class="face-axis">${m.axis}</span>
           </div>
-          <div class="face-num ${v>0?"in":"zero"}">${v}</div>
+          <div class="face-num ${p>0?"in":"zero"}">${p}</div>
         </div>
-        <div class="led-meter">${H}</div>
+        <div class="led-meter">${U}</div>
         <div class="face-actions">
-          <span class="card-sub">${v>0?`正在接收 (${v}/15)`:"无输入信号"}</span>
-          <span class="mono card-sub">${Math.round(v/15*100)}%</span>
+          <span class="card-sub">${p>0?`正在接收 (${p}/15)`:"无输入信号"}</span>
+          <span class="mono card-sub">${Math.round(p/15*100)}%</span>
         </div>
-      </div>`}function Tt(n,l,f,h,v,A,U,H,B){const L=n.capabilities,T=L?L.basicSensors:!0,q=L?L.localScan:!0,_=L?L.voxelCamera:!0,J=L?L.chunkLeaseMaxSec>0:!0,Z=`/api/v1/blocks/${encodeURIComponent(n.id)}/snapshot?face=${A}&format=svg&token=${encodeURIComponent(B)}`;return`
+      </div>`}function Ot(e,l,v,m,p,w,O,U,L){const $=e.capabilities,x=$?$.basicSensors:!0,N=$?$.localScan:!0,P=$?$.voxelCamera:!0,F=$?$.chunkLeaseMaxSec>0:!0,_=`/api/v1/blocks/${encodeURIComponent(e.id)}/snapshot?face=${w}&format=svg&token=${encodeURIComponent(L)}`;return`
       <section class="card">
         <div class="card-head">
           <div class="card-title-wrap">
-            ${b.radar}
+            ${g.radar}
             <h2 class="card-title">空间感知与可视化检视</h2>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            ${T?`<button type="button" class="btn btn-sm" id="btnRefreshSensors">${b.refresh}<span>传感</span></button>`:'<span class="pill pill-neutral">石制解锁传感</span>'}
-            ${J?'<button type="button" class="btn btn-sm" id="btnRenewChunk">续租区块</button>':'<span class="pill pill-neutral">钻石解锁区块</span>'}
+            ${x?`<button type="button" class="btn btn-sm" id="btnRefreshSensors">${g.refresh}<span>传感</span></button>`:'<span class="pill pill-neutral">石制解锁传感</span>'}
+            ${F?'<button type="button" class="btn btn-sm" id="btnRenewChunk">续租区块</button>':'<span class="pill pill-neutral">钻石解锁区块</span>'}
           </div>
         </div>
 
@@ -570,11 +574,11 @@ stream.addEventListener("state", (event) => {
           <div class="telemetry-grid">
             <div class="metric-pill">
               <div class="metric-pill-k">Biome</div>
-              <div class="metric-pill-v mono" style="font-size:12.5px;">${m(l.environment.biome)}</div>
+              <div class="metric-pill-v mono" style="font-size:12.5px;">${h(l.environment.biome)}</div>
             </div>
             <div class="metric-pill">
               <div class="metric-pill-k">Time / Weather</div>
-              <div class="metric-pill-v mono" style="font-size:12.5px;">${l.environment.isDay?"DAY":"NIGHT"} · ${m(l.environment.weather)}</div>
+              <div class="metric-pill-v mono" style="font-size:12.5px;">${l.environment.isDay?"DAY":"NIGHT"} · ${h(l.environment.weather)}</div>
             </div>
             <div class="metric-pill">
               <div class="metric-pill-k">Light Level</div>
@@ -586,57 +590,57 @@ stream.addEventListener("state", (event) => {
                   </div>`:""}
           </div>
           ${l.neighbors?`<div class="neighbor-list">
-                  ${F.map(Y=>{const N=l.neighbors[Y],u=N!=null&&N.container?` · ${Math.round(N.container.fillRatio*100)}% (C:${N.container.comparatorSignal})`:"";return`<div class="neighbor-row ${Y===A?"active":""}">
-                      <span class="mono" style="color:var(--text-tertiary); font-weight:700;">${Y.toUpperCase()}</span>
-                      <span class="mono" style="font-size:11.5px;">${m(N?N.material:"UNKNOWN")}${u}</span>
+                  ${q.map(X=>{const H=l.neighbors[X],f=H!=null&&H.container?` · ${Math.round(H.container.fillRatio*100)}% (C:${H.container.comparatorSignal})`:"";return`<div class="neighbor-row ${X===w?"active":""}">
+                      <span class="mono" style="color:var(--text-tertiary); font-weight:700;">${X.toUpperCase()}</span>
+                      <span class="mono" style="font-size:11.5px;">${h(H?H.material:"UNKNOWN")}${f}</span>
                     </div>`}).join("")}
-                </div>`:""}`:`<div class="card-sub" style="margin-bottom:10px;">${T?"点击「传感」读取当前光照、天气、群系、6 面邻接容器填充率与实体雷达。":"当前等级不支持世界传感，升级至石制及以上解锁。"}</div>`}
+                </div>`:""}`:`<div class="card-sub" style="margin-bottom:10px;">${x?"点击「传感」读取当前光照、天气、群系、6 面邻接容器填充率与实体雷达。":"当前等级不支持世界传感，升级至石制及以上解锁。"}</div>`}
 
         <div class="vis-split">
           <div class="vis-box">
             <div class="vis-box-head">
-              <span style="display:flex; align-items:center; gap:6px; font-weight:650; font-size:13px;">${b.camera}体素摄像头 (${A.toUpperCase()})</span>
-              ${_?`<button type="button" class="btn btn-xs btn-primary" id="btnTakeSnapshot">${U?"渲染中...":"拍摄"}</button>`:'<span class="pill pill-neutral">钻石解锁</span>'}
+              <span style="display:flex; align-items:center; gap:6px; font-weight:650; font-size:13px;">${g.camera}体素摄像头 (${w.toUpperCase()})</span>
+              ${P?`<button type="button" class="btn btn-xs btn-primary" id="btnTakeSnapshot">${O?"渲染中...":"拍摄"}</button>`:'<span class="pill pill-neutral">钻石解锁</span>'}
             </div>
-            ${f?`<canvas id="voxelCamCanvas" class="cam-canvas"></canvas>
+            ${v?`<canvas id="voxelCamCanvas" class="cam-canvas"></canvas>
                    <div class="card-sub mono" style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px;">
-                     <span>${m(f.centerMaterial)} (${f.centerDistance}m) · ${f.renderMs}ms</span>
-                     ${a?"":`<a class="btn btn-xs" href="${Z}" target="_blank" rel="noopener">SVG</a>`}
+                     <span>${h(v.centerMaterial)} (${v.centerDistance}m) · ${v.renderMs}ms</span>
+                     ${n?"":`<a class="btn btn-xs" href="${_}" target="_blank" rel="noopener">SVG</a>`}
                    </div>`:'<div class="card-sub" style="padding:26px 8px; text-align:center;">点击「拍摄」渲染当前选中面防透视视线画面</div>'}
           </div>
 
           <div class="vis-box">
             <div class="vis-box-head">
-              <span style="display:flex; align-items:center; gap:6px; font-weight:650; font-size:13px;">${b.layers}3D 周边分层切片</span>
-              ${q?`<button type="button" class="btn btn-xs" id="btnRunScan">${H?"扫描中...":"扫描周围"}</button>`:'<span class="pill pill-neutral">钻石解锁</span>'}
+              <span style="display:flex; align-items:center; gap:6px; font-weight:650; font-size:13px;">${g.layers}3D 周边分层切片</span>
+              ${N?`<button type="button" class="btn btn-xs" id="btnRunScan">${U?"扫描中...":"扫描周围"}</button>`:'<span class="pill pill-neutral">钻石解锁</span>'}
             </div>
-            ${Jt(h,v)}
+            ${te(m,p)}
           </div>
         </div>
-      </section>`}function At(){var f,h,v,A,U,H,B,L,T,q,_,J,Z,Y,N;if(!e)return;const n=e;V(S),k=Kt(E,u=>{if(r=u,n.mode==="OUTPUT"){const y=(n.faces[u]??0)>0?0:I[u]||15;G(u,y)}else g()}),S.querySelectorAll("[data-select-face]").forEach(u=>{u.addEventListener("click",y=>{const z=y.target;z.closest("button")||z.closest("input")||(r=u.dataset.selectFace,g())})}),S.querySelectorAll("[data-slider-face]").forEach(u=>{u.addEventListener("input",()=>{var ct;const y=u.dataset.sliderFace,z=Number(u.value);r=y,n.faces[y]=z;const rt=Math.round(z/15*100);u.style.background=`linear-gradient(90deg, var(--accent-out) ${rt}%, var(--slider-track) ${rt}%)`;const lt=(ct=u.closest(".face-tile"))==null?void 0:ct.querySelector(".face-num");lt&&(lt.textContent=String(z)),window.clearTimeout(it[y]),it[y]=window.setTimeout(()=>void G(y,z),60)})}),S.querySelectorAll("[data-preset-face]").forEach(u=>{u.addEventListener("click",()=>{const y=u.dataset.presetFace;r=y,G(y,Number(u.dataset.val))})}),S.querySelectorAll("[data-toggle-face]").forEach(u=>{u.addEventListener("click",()=>{const y=u.dataset.toggleFace;r=y;const z=(n.faces[y]??0)>0?0:I[y]||15;G(y,z)})}),S.querySelectorAll("[data-pulse-face]").forEach(u=>{u.addEventListener("click",()=>{const y=u.dataset.pulseFace;r=y,G(y,I[y]||15,500),x(`${y.toUpperCase()} 已发送 500ms 脉冲`)})}),S.querySelectorAll("[data-slice-y]").forEach(u=>{u.addEventListener("click",()=>{R=Number(u.dataset.sliceY),g()})}),(f=document.getElementById("btnAllOn"))==null||f.addEventListener("click",()=>void ot(15)),(h=document.getElementById("btnAllOff"))==null||h.addEventListener("click",()=>void ot(0)),(v=document.getElementById("btnRefreshInput"))==null||v.addEventListener("click",async()=>{if(a){x("演示模式数据已是最新");return}const u=await Q(n.id,s);u.ok&&(P(u.data),x("已刷新输入状态"))}),(A=document.getElementById("btnCopyUrl"))==null||A.addEventListener("click",async()=>{await navigator.clipboard.writeText(window.location.href),x("已复制方块直达链接")}),(U=document.getElementById("btnRename"))==null||U.addEventListener("click",async()=>{const u=window.prompt("输入新的方块名称：",n.label||n.id);if(u===null)return;if(a){n.label=u.trim()||n.id,g(),x("已重命名 (演示模式)");return}const y=await Ot(n.id,s,u.trim());y.ok&&(P(y.data),x("名称已更新"))}),(H=document.getElementById("btnMaskToken"))==null||H.addEventListener("click",()=>{p=!p,g()}),(B=document.getElementById("btnCopyCode"))==null||B.addEventListener("click",async()=>{await navigator.clipboard.writeText(ut(n,s,p,r,o)),x("已复制示例代码")}),S.querySelectorAll("[data-lang]").forEach(u=>{u.addEventListener("click",()=>{o=u.dataset.lang,g()})}),(L=document.getElementById("btnTestGet"))==null||L.addEventListener("click",async()=>{if(a){d={status:200,ok:!0,latencyMs:14,headers:{"x-ratelimit-remaining":"39","x-server-tps":"20.0"},data:n,rawText:JSON.stringify(n)},g();return}d=await Q(n.id,s),d.ok?P(d.data):g()}),(T=document.getElementById("btnTestPulse"))==null||T.addEventListener("click",async()=>{if(a){G(r,15,500),d={status:200,ok:!0,latencyMs:16,headers:{"x-ratelimit-remaining":"38","x-server-tps":"20.0"},data:n,rawText:JSON.stringify(n)},g();return}d=await dt(n.id,s,r,{power:15,durationMs:500}),d.ok?P(d.data):g()}),(q=document.getElementById("btnTestRaw"))==null||q.addEventListener("click",async()=>{d=await M(`/api/v1/blocks/${encodeURIComponent(n.id)}/faces/${r}?format=raw&token=${encodeURIComponent(s)}`),g()}),(_=document.getElementById("btnRefreshSensors"))==null||_.addEventListener("click",()=>{tt(),x("已刷新环境传感数据")}),(J=document.getElementById("btnTakeSnapshot"))==null||J.addEventListener("click",()=>void Et(r)),(Z=document.getElementById("btnRunScan"))==null||Z.addEventListener("click",()=>void St());const l=async()=>{if(a){x("演示模式：已模拟续租区块 30 秒");return}const u=await Nt(n.id,s,30);if(u.ok){x("已临时唤醒区块 (30 秒租约)");const y=await Q(n.id,s);y.ok&&P(y.data),tt()}else{const y=u.data;x(String(y.error??`唤醒区块失败 (${u.status})`))}};(Y=document.getElementById("btnWakeChunk"))==null||Y.addEventListener("click",()=>void l()),(N=document.getElementById("btnRenewChunk"))==null||N.addEventListener("click",()=>void l())}xt()}function ee(t){let s=null,a=null,e=!1;const i={query:"",mode:"ALL",status:"ALL"};async function c(){if(!t){a="缺少管理员登录令牌。请在游戏内执行 /apiblock admin 生成专属管理员登录链接。",o();return}const p=await It(t);if(!p.ok){const d=p.data;a=String(d.error??`认证失败或链接已过期 (HTTP ${p.status})`),o();return}s=p.data,a=null,o()}function r(){const p=new EventSource(`/api/v1/admin/stream?token=${encodeURIComponent(t)}`);p.onopen=()=>{e=!0,o()},p.addEventListener("state",d=>{if(s)try{const $=JSON.parse(d.data),w=s.blocks.findIndex(C=>C.id===$.id);w>=0?s.blocks[w]=$:s.blocks.unshift($),$.serverTps!==void 0&&(s.metrics.tps=$.serverTps),o()}catch{}}),p.addEventListener("deleted",d=>{if(s)try{const $=JSON.parse(d.data);s.blocks=s.blocks.filter(w=>w.id!==$.id),o()}catch{}}),p.onerror=()=>{e=!1,o()}}function o(){var $,w,C,R;if(a){S.innerHTML=`
+      </section>`}function It(){var v,m,p,w,O,U,L,$,x,N,P,F,_,X,H;if(!s)return;const e=s;Z(A),S=Vt(C,f=>{if(r=f,e.mode==="OUTPUT"){const y=(e.faces[f]??0)>0?0:M[f]||15;W(f,y)}else k()}),A.querySelectorAll("[data-select-face]").forEach(f=>{f.addEventListener("click",y=>{const Y=y.target;Y.closest("button")||Y.closest("input")||(r=f.dataset.selectFace,k())})}),A.querySelectorAll("[data-slider-face]").forEach(f=>{f.addEventListener("input",()=>{const y=f.dataset.sliderFace,Y=Number(f.value);r=y,e.faces[y]=Y;const ct=Math.round(Y/15*100);f.style.background=`linear-gradient(90deg, var(--accent-out) ${ct}%, var(--slider-track) ${ct}%)`,Q(e),window.clearTimeout(ot[y]),ot[y]=window.setTimeout(()=>void W(y,Y),60)})}),A.querySelectorAll("[data-preset-face]").forEach(f=>{f.addEventListener("click",()=>{const y=f.dataset.presetFace;r=y,W(y,Number(f.dataset.val))})}),A.querySelectorAll("[data-toggle-face]").forEach(f=>{f.addEventListener("click",()=>{const y=f.dataset.toggleFace;r=y;const Y=(e.faces[y]??0)>0?0:M[y]||15;W(y,Y)})}),A.querySelectorAll("[data-pulse-face]").forEach(f=>{f.addEventListener("click",()=>{const y=f.dataset.pulseFace;r=y,W(y,M[y]||15,500),E(`${y.toUpperCase()} 已发送 500ms 脉冲`)})}),A.querySelectorAll("[data-slice-y]").forEach(f=>{f.addEventListener("click",()=>{z=Number(f.dataset.sliceY),k()})}),(v=document.getElementById("btnAllOn"))==null||v.addEventListener("click",()=>void lt(15)),(m=document.getElementById("btnAllOff"))==null||m.addEventListener("click",()=>void lt(0)),(p=document.getElementById("btnRefreshInput"))==null||p.addEventListener("click",async()=>{if(n){E("演示模式数据已是最新");return}const f=await tt(e.id,a);f.ok&&(R(f.data),E("已刷新输入状态"))}),(w=document.getElementById("btnCopyUrl"))==null||w.addEventListener("click",async()=>{await navigator.clipboard.writeText(window.location.href),E("已复制方块直达链接")}),(O=document.getElementById("btnRename"))==null||O.addEventListener("click",async()=>{const f=window.prompt("输入新的方块名称：",e.label||e.id);if(f===null)return;if(n){e.label=f.trim()||e.id,k(),E("已重命名 (演示模式)");return}const y=await Bt(e.id,a,f.trim());y.ok&&(R(y.data),E("名称已更新"))}),(U=document.getElementById("btnMaskToken"))==null||U.addEventListener("click",()=>{u=!u,k()}),(L=document.getElementById("btnCopyCode"))==null||L.addEventListener("click",async()=>{await navigator.clipboard.writeText(pt(e,a,u,r,o)),E("已复制示例代码")}),A.querySelectorAll("[data-lang]").forEach(f=>{f.addEventListener("click",()=>{o=f.dataset.lang,k()})}),($=document.getElementById("btnTestGet"))==null||$.addEventListener("click",async()=>{if(n){d={status:200,ok:!0,latencyMs:14,headers:{"x-ratelimit-remaining":"39","x-server-tps":"20.0"},data:e,rawText:JSON.stringify(e)},k();return}d=await tt(e.id,a),d.ok?R(d.data):k()}),(x=document.getElementById("btnTestPulse"))==null||x.addEventListener("click",async()=>{if(n){W(r,15,500),d={status:200,ok:!0,latencyMs:16,headers:{"x-ratelimit-remaining":"38","x-server-tps":"20.0"},data:e,rawText:JSON.stringify(e)},k();return}d=await dt(e.id,a,r,{power:15,durationMs:500}),d.ok?R(d.data):k()}),(N=document.getElementById("btnTestRaw"))==null||N.addEventListener("click",async()=>{d=await D(`/api/v1/blocks/${encodeURIComponent(e.id)}/faces/${r}?format=raw&token=${encodeURIComponent(a)}`),k()}),(P=document.getElementById("btnRefreshSensors"))==null||P.addEventListener("click",()=>{et(),E("已刷新环境传感数据")}),(F=document.getElementById("btnTakeSnapshot"))==null||F.addEventListener("click",()=>void Tt(r)),(_=document.getElementById("btnRunScan"))==null||_.addEventListener("click",()=>void Lt());const l=async()=>{if(n){E("演示模式：已模拟续租区块 30 秒");return}const f=await jt(e.id,a,30);if(f.ok){E("已临时唤醒区块 (30 秒租约)");const y=await tt(e.id,a);y.ok&&R(y.data),et()}else{const y=f.data;E(String(y.error??`唤醒区块失败 (${f.status})`))}};(X=document.getElementById("btnWakeChunk"))==null||X.addEventListener("click",()=>void l()),(H=document.getElementById("btnRenewChunk"))==null||H.addEventListener("click",()=>void l())}window.addEventListener("keydown",e=>{var m;if(!s)return;const l=(m=e.target)==null?void 0:m.tagName;if(l==="INPUT"||l==="TEXTAREA"||l==="SELECT")return;const v=Number(e.key)-1;if(v>=0&&v<q.length){r=q[v],Q(s);return}if(e.code==="Space"&&s.mode==="OUTPUT"){e.preventDefault();const p=(s.faces[r]??0)>0?0:M[r]||15;W(r,p)}}),St()}function ae(t){let a=null,n=null,s=!1;const i={query:"",mode:"ALL",status:"ALL"};async function c(){if(!t){n="缺少管理员登录令牌。请在游戏内执行 /apiblock admin 生成专属管理员登录链接。",o();return}const u=await Pt(t);if(!u.ok){const d=u.data;n=String(d.error??`认证失败或链接已过期 (HTTP ${u.status})`),o();return}a=u.data,n=null,o()}function r(){const u=new EventSource(`/api/v1/admin/stream?token=${encodeURIComponent(t)}`);u.onopen=()=>{s=!0,o()},u.addEventListener("state",d=>{if(a)try{const b=JSON.parse(d.data),T=a.blocks.findIndex(I=>I.id===b.id);T>=0?a.blocks[T]=b:a.blocks.unshift(b),b.serverTps!==void 0&&(a.metrics.tps=b.serverTps),o()}catch{}}),u.addEventListener("deleted",d=>{if(a)try{const b=JSON.parse(d.data);a.blocks=a.blocks.filter(T=>T.id!==b.id),o()}catch{}}),u.onerror=()=>{s=!1,o()}}function o(){var b,T,I,z;if(n){A.innerHTML=`
         <div class="shell">
           <header class="nav-bar">
             <div class="brand-group">
-              <div class="brand-emblem admin">${b.shield}</div>
+              <div class="brand-emblem admin">${g.shield}</div>
               <div class="brand-meta"><h1 class="brand-title">APIBlock Fleet Console</h1></div>
             </div>
-            <div class="nav-actions">${X()}</div>
+            <div class="nav-actions">${J()}</div>
           </header>
           <div class="landing-wrap">
             <div class="card">
               <h2 class="card-title" style="margin-bottom:8px;">管理员认证失败</h2>
-              <p class="card-sub" style="margin-bottom:18px;">${m(a)}</p>
+              <p class="card-sub" style="margin-bottom:18px;">${h(n)}</p>
               <a href="/" class="btn btn-primary">返回首页</a>
             </div>
           </div>
-        </div>`,V(S);return}if(!s){S.innerHTML=`
+        </div>`,Z(A);return}if(!a){A.innerHTML=`
         <div class="shell">
           <div class="landing-wrap">
             <div class="card" style="text-align:center; padding:40px;">
               <h2 class="card-title">正在加载管理员总控面板...</h2>
             </div>
           </div>
-        </div>`;return}const p=($=document.activeElement)==null?void 0:$.id;S.innerHTML=qt(s,i,e),V(S);const d=document.getElementById("adminSearch");p==="adminSearch"&&d&&(d.focus(),d.setSelectionRange(d.value.length,d.value.length)),d==null||d.addEventListener("input",()=>{i.query=d.value,o()}),(w=document.getElementById("adminModeFilter"))==null||w.addEventListener("change",O=>{i.mode=O.target.value,o()}),(C=document.getElementById("adminStatusFilter"))==null||C.addEventListener("change",O=>{i.status=O.target.value,o()}),(R=document.getElementById("btnAdminRefresh"))==null||R.addEventListener("click",()=>{c(),x("已刷新全部方块状态")}),S.querySelectorAll("[data-admin-act]").forEach(O=>{O.addEventListener("click",async()=>{const D=O.dataset.id,k=O.dataset.adminAct;if(k==="delete"&&!window.confirm(`确定要移除方块 ${D} 的注册记录吗？`)||k==="regen"&&!window.confirm(`重置 ${D} 的密钥将使原链接立即失效，确定继续吗？`))return;const E=await Mt(t,D,k);E.ok?(x("操作已生效"),c()):x(`操作失败 (${E.status})`)})})}c().then(()=>{a||r()})}
+        </div>`;return}const u=(b=document.activeElement)==null?void 0:b.id;A.innerHTML=Gt(a,i,s),Z(A);const d=document.getElementById("adminSearch");u==="adminSearch"&&d&&(d.focus(),d.setSelectionRange(d.value.length,d.value.length)),d==null||d.addEventListener("input",()=>{i.query=d.value,o()}),(T=document.getElementById("adminModeFilter"))==null||T.addEventListener("change",B=>{i.mode=B.target.value,o()}),(I=document.getElementById("adminStatusFilter"))==null||I.addEventListener("change",B=>{i.status=B.target.value,o()}),(z=document.getElementById("btnAdminRefresh"))==null||z.addEventListener("click",()=>{c(),E("已刷新全部方块状态")}),A.querySelectorAll("[data-admin-act]").forEach(B=>{B.addEventListener("click",async()=>{const j=B.dataset.id,S=B.dataset.adminAct;if(S==="delete"&&!window.confirm(`确定要移除方块 ${j} 的注册记录吗？`)||S==="regen"&&!window.confirm(`重置 ${j} 的密钥将使原链接立即失效，确定继续吗？`))return;const C=await Dt(t,j,S);C.ok?(E("操作已生效"),c()):E(`操作失败 (${C.status})`)})})}c().then(()=>{n||r()})}
 
 </script>
     <style>

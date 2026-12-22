@@ -59,7 +59,7 @@ public enum BlockTier {
             true, true, true,
             true, 3, true,
             true, 40, 28, 120,
-            "LODESTONE", "NETHERITE_BLOCK",
+            "ANCIENT_DEBRIS", "NETHERITE_BLOCK",
             "下界合金锭", 2, 41500
     ),
     ETERNAL(

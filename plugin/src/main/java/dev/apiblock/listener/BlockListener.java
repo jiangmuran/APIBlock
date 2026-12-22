@@ -290,15 +290,14 @@ public final class BlockListener implements Listener {
             }
         }
 
-        // Remove visuals & zero old neighbors before moving
-        for (ApiBlockData data : affected) {
-            visualManager.removeVisual(data.getId());
-        }
-
-        // Compute target coords first so adjacent pushed APIBlocks never clobber each other
+        // Record old & target coordinates before mutating so adjacent pushed APIBlocks never clobber each other
+        int[][] oldCoords = new int[affected.size()][3];
         int[][] targets = new int[affected.size()][3];
         for (int i = 0; i < affected.size(); i++) {
             ApiBlockData d = affected.get(i);
+            oldCoords[i][0] = d.getX();
+            oldCoords[i][1] = d.getY();
+            oldCoords[i][2] = d.getZ();
             targets[i][0] = d.getX() + direction.getModX();
             targets[i][1] = d.getY() + direction.getModY();
             targets[i][2] = d.getZ() + direction.getModZ();
@@ -308,16 +307,18 @@ public final class BlockListener implements Listener {
             repository.moveBlock(affected.get(i), targets[i][0], targets[i][1], targets[i][2]);
         }
 
-        // Re-anchor visuals, re-apply redstone, and push updated coordinates after piston finishes (2 ticks)
+        // Smoothly teleport visuals in-place, drop orphaned redstone at old positions, and sync new state
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            for (ApiBlockData d : affected) {
+            for (int i = 0; i < affected.size(); i++) {
+                ApiBlockData d = affected.get(i);
                 if (repository.getById(d.getId()) == null) continue;
-                visualManager.ensureVisual(d);
                 if (d.getMode() == BlockMode.OUTPUT) {
+                    redstoneEngine.refreshOldNeighbors(d.getWorld(), oldCoords[i][0], oldCoords[i][1], oldCoords[i][2]);
                     redstoneEngine.queueAllOutputFaces(d);
                 } else {
                     redstoneEngine.scanInputBlock(d);
                 }
+                visualManager.moveVisual(d);
                 eventHub.publishState(d);
             }
         }, 2L);

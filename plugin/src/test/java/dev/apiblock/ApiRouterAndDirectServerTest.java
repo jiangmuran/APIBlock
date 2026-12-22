@@ -75,10 +75,28 @@ class ApiRouterAndDirectServerTest {
         try {
             String base = "http://127.0.0.1:" + freePort;
 
-            // 1. Clicking block URL directly serves Web UI HTML
-            HttpRes uiRes = http("GET", base + "/b/out_test01?token=secret_out_123", null, null);
-            assertEquals(200, uiRes.status);
-            assertTrue(uiRes.body.contains("APIBlock UI"));
+            // 1. Clicking block URL directly serves Web UI HTML with ETag & Referrer-Policy: no-referrer
+            HttpURLConnection uiConn = (HttpURLConnection) new URL(base + "/b/out_test01?token=secret_out_123").openConnection();
+            uiConn.setRequestMethod("GET");
+            assertEquals(200, uiConn.getResponseCode());
+            assertEquals("no-referrer", uiConn.getHeaderField("Referrer-Policy"));
+            String etag = uiConn.getHeaderField("ETag");
+            assertNotNull(etag);
+            uiConn.disconnect();
+
+            // Conditional ETag request returns 304 Not Modified
+            HttpURLConnection condConn = (HttpURLConnection) new URL(base + "/b/out_test01?token=secret_out_123").openConnection();
+            condConn.setRequestProperty("If-None-Match", etag);
+            assertEquals(304, condConn.getResponseCode());
+            condConn.disconnect();
+
+            // Verify piston-movable tier progression invariants
+            assertFalse(BlockTier.WOOD.supportsPistonMove());
+            assertFalse(BlockTier.STONE.supportsPistonMove());
+            assertTrue(BlockTier.IRON.supportsPistonMove());
+            assertTrue(BlockTier.DIAMOND.supportsPistonMove());
+            assertTrue(BlockTier.NETHERITE.supportsPistonMove());
+            assertTrue(BlockTier.ETERNAL.supportsPistonMove());
 
             // 2. Unauthorized API request is rejected with 401
             HttpRes unauth = http("GET", base + "/api/v1/blocks/out_test01", null, null);

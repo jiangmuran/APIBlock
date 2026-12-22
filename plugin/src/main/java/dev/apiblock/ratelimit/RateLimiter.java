@@ -195,4 +195,13 @@ public final class RateLimiter {
     public void evictBlock(String blockId) {
         blockBuckets.remove(blockId);
     }
+
+    /**
+     * Prevents unbounded map growth on long-running servers by pruning idle buckets (>10 min inactive).
+     */
+    public void pruneIdleBuckets() {
+        long cutoff = System.nanoTime() - 600_000_000_000L;
+        blockBuckets.entrySet().removeIf(e -> e.getValue().lastRefillNanos < cutoff);
+        playerBuckets.entrySet().removeIf(e -> e.getValue().lastRefillNanos < cutoff);
+    }
 }

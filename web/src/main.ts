@@ -14,7 +14,7 @@ import {
   wakeBlockChunk,
 } from './api';
 import { renderAdminView, type AdminFilterState } from './admin';
-import { bindCube3D, renderCube3D, type CubeOrbitState } from './cube3d';
+import { bindCube3D, patchCube3DFaces, renderCube3D, type CubeOrbitState } from './cube3d';
 import { createDemoBlock, createDemoScan, createDemoSensors, createDemoSnapshot } from './demo';
 import { buildApiSnippets, escapeHtml, renderEndpointCatalog, type DocLang } from './docs';
 import { ICONS } from './icons';
@@ -175,10 +175,13 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
     if (eventLog.length > 28) eventLog.pop();
   }
 
+  let mountedBlockDom = false;
+
   function applyIncomingState(next: BlockInfo) {
-    if (block) {
+    const prevBlock = block;
+    if (prevBlock) {
       for (const f of FACES) {
-        const prev = block.faces[f];
+        const prev = prevBlock.faces[f];
         const cur = next.faces[f];
         if (prev !== cur) {
           pushLog(`${f.toUpperCase()} (${FACE_META[f].zh}): ${prev} -> ${cur}`);
@@ -193,9 +196,93 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
     }
     signalHistory.push(maxVal);
     if (signalHistory.length > 24) signalHistory.shift();
+
+    const needsFullRender =
+      !mountedBlockDom ||
+      !prevBlock ||
+      prevBlock.enabled !== next.enabled ||
+      prevBlock.depleted !== next.depleted ||
+      prevBlock.chunkLoaded !== next.chunkLoaded ||
+      prevBlock.label !== next.label ||
+      prevBlock.mode !== next.mode ||
+      prevBlock.tier !== next.tier;
+
     block = next;
     errorMsg = null;
-    render();
+
+    if (needsFullRender) {
+      render();
+    } else {
+      patchLiveDom(next);
+    }
+  }
+
+  /**
+   * 60fps surgical DOM updater: patches live faces, 3D cube LEDs, sliders, iOS switches,
+   * durability bar, piston-moved coordinates, and TPS without tearing down DOM or cancelling animations.
+   */
+  function patchLiveDom(b: BlockInfo) {
+    patchCube3DFaces(b.mode, b.faces, selectedFace);
+
+    const coordsEl = document.getElementById('liveCoords');
+    if (coordsEl) {
+      coordsEl.textContent = `${b.id} · ${b.world} (${b.x}, ${b.y}, ${b.z}) · ${b.ownerName}`;
+    }
+
+    const tps = b.serverTps ?? 20;
+    const tpsEl = document.getElementById('liveTpsPill');
+    if (tpsEl) {
+      tpsEl.textContent = `TPS ${tps.toFixed(1)}`;
+      tpsEl.className = `pill ${tps >= 19 ? 'pill-ok' : tps >= 16.5 ? 'pill-warn' : 'pill-danger'} mono`;
+    }
+
+    if (!b.infiniteDurability) {
+      const durPct = Math.round((Math.max(0, b.durability ?? 0) / Math.max(1, b.maxDurability ?? 1)) * 100);
+      const durBar = document.getElementById('liveDurBar');
+      if (durBar) {
+        durBar.style.width = `${durPct}%`;
+        durBar.className = `dur-fill ${durPct > 50 ? 'dur-high' : durPct > 20 ? 'dur-mid' : 'dur-low'}`;
+      }
+      const durText = document.getElementById('liveDurText');
+      if (durText) {
+        durText.textContent = `耐久 ${durPct}% (${(b.durability ?? 0).toLocaleString()} / ${(b.maxDurability ?? 0).toLocaleString()})`;
+      }
+    }
+
+    const isOut = b.mode === 'OUTPUT';
+    const analog = b.capabilities?.analogSignal !== false;
+
+    for (const face of FACES) {
+      const power = b.faces[face] ?? 0;
+      const tile = document.querySelector<HTMLElement>(`[data-select-face="${face}"]`);
+      if (!tile) continue;
+      tile.classList.toggle('selected', selectedFace === face);
+      tile.classList.toggle('active-out', isOut && power > 0);
+      tile.classList.toggle('active-in', !isOut && power > 0);
+
+      const num = tile.querySelector<HTMLElement>('.face-num');
+      if (num) {
+        num.textContent = isOut ? (analog ? String(power) : power > 0 ? 'ON' : 'OFF') : String(power);
+        num.className = `face-num ${power > 0 ? (isOut ? 'out' : 'in') : 'zero'}`;
+      }
+
+      if (isOut) {
+        const slider = tile.querySelector<HTMLInputElement>(`[data-slider-face="${face}"]`);
+        if (slider && document.activeElement !== slider) {
+          slider.value = String(power);
+          const pct = Math.round((power / 15) * 100);
+          slider.style.background = `linear-gradient(90deg, var(--accent-out) ${pct}%, var(--slider-track) ${pct}%)`;
+        }
+        const sw = tile.querySelector<HTMLButtonElement>(`[data-toggle-face="${face}"]`);
+        if (sw) sw.classList.toggle('on', power > 0);
+      } else {
+        const cells = tile.querySelectorAll<HTMLElement>('.led-cell');
+        cells.forEach((cell, idx) => cell.classList.toggle('lit', idx < power));
+      }
+    }
+
+    const sparkWrap = document.getElementById('liveSparkWrap');
+    if (sparkWrap) sparkWrap.innerHTML = renderSparkline(signalHistory);
   }
 
   async function loadInitial() {
@@ -326,7 +413,7 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
       return;
     }
 
-    render();
+    patchLiveDom(block);
     const res = await setFacePower(block.id, token, face, {
       power: clamped,
       ...(durationMs ? { durationMs } : {}),
@@ -436,12 +523,12 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
                 ${!b.enabled ? '<span class="pill pill-danger">已熔断</span>' : ''}
                 ${b.depleted ? '<span class="pill pill-warn">耐久耗尽</span>' : ''}
               </div>
-              <div class="brand-sub mono">
+              <div class="brand-sub mono" id="liveCoords">
                 ${escapeHtml(b.id)} · ${escapeHtml(b.world)} (${b.x}, ${b.y}, ${b.z}) · ${escapeHtml(b.ownerName)}
               </div>
               <div class="dur-strip">
-                <div class="dur-track"><div class="dur-fill ${durCls}" style="width:${durPct}%"></div></div>
-                <span class="mono" style="font-size:11.5px; color:var(--text-secondary);">
+                <div class="dur-track"><div class="dur-fill ${durCls}" id="liveDurBar" style="width:${durPct}%"></div></div>
+                <span class="mono" id="liveDurText" style="font-size:11.5px; color:var(--text-secondary);">
                   ${
                     b.infiniteDurability
                       ? 'INFINITE DURABILITY (NETHER STAR)'
@@ -456,7 +543,7 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
             <span class="status-chip ${sseConnected ? 'live' : ''}">
               <span class="live-dot"></span>${sseConnected ? 'LIVE' : '重连中'}
             </span>
-            <span class="pill ${tpsPill} mono">TPS ${tps.toFixed(1)}</span>
+            <span class="pill ${tpsPill} mono" id="liveTpsPill">TPS ${tps.toFixed(1)}</span>
             ${renderThemeSwitcher()}
             <button type="button" class="btn btn-sm" id="btnRename" title="重命名">${ICONS.edit}<span>重命名</span></button>
             <button type="button" class="btn btn-sm btn-primary" id="btnCopyUrl">${ICONS.copy}<span>复制链接</span></button>
@@ -528,7 +615,7 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
                       </div>
                       <span class="card-sub">SSE 毫秒级推送</span>
                     </div>
-                    ${renderSparkline(signalHistory)}
+                    <div id="liveSparkWrap">${renderSparkline(signalHistory)}</div>
                     <div style="margin-top:10px; max-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
                       ${
                         eventLog.length === 0
@@ -604,6 +691,10 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
               }
 
               <div style="margin-top:18px;">
+                <div class="card-title" style="font-size:13.5px; margin-bottom:8px;">当前等级特性矩阵 (${escapeHtml(b.tierName ?? tier)})</div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px;">
+                  ${renderTierFeaturePills(caps)}
+                </div>
                 <div class="card-title" style="font-size:13.5px; margin-bottom:4px;">完整端点清单</div>
                 ${renderEndpointCatalog(b)}
               </div>
@@ -612,8 +703,31 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
         </div>
       </div>`;
 
+    mountedBlockDom = true;
     bindWorkspaceEvents();
     drawSnapshotToCanvas(snapshot);
+  }
+
+  function renderTierFeaturePills(caps: BlockInfo['capabilities']): string {
+    if (!caps) return '';
+    const list: Array<[string, boolean]> = [
+      ['0-15 模拟强度', caps.analogSignal],
+      ['定时脉冲', caps.pulse],
+      ['批量多面写入', caps.batchFaces],
+      ['光照与天气传感', caps.basicSensors],
+      ['邻接方块与容器', caps.neighborSensors],
+      ['活塞与飞行器推动', caps.pistonMovable],
+      [`3D 扫描 (r<=${caps.maxScanRadius})`, caps.localScan],
+      ['实体雷达', caps.entityRadar],
+      ['防透视体素相机', caps.voxelCamera],
+      [`按需区块加载 (${caps.chunkLeaseMaxSec}s)`, caps.chunkLeaseMaxSec > 0],
+    ];
+    return list
+      .map(
+        ([label, on]) =>
+          `<span class="pill ${on ? 'pill-ok' : 'pill-neutral'}" style="${on ? '' : 'opacity:0.55;'}">${escapeHtml(label)}</span>`
+      )
+      .join('');
   }
 
   function renderFaceTile(b: BlockInfo, face: FaceName, isSelected: boolean): string {
@@ -825,8 +939,7 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
         b.faces[f] = val;
         const pct = Math.round((val / 15) * 100);
         input.style.background = `linear-gradient(90deg, var(--accent-out) ${pct}%, var(--slider-track) ${pct}%)`;
-        const numEl = input.closest('.face-tile')?.querySelector('.face-num');
-        if (numEl) numEl.textContent = String(val);
+        patchLiveDom(b);
 
         window.clearTimeout(sliderDebounce[f]);
         sliderDebounce[f] = window.setTimeout(() => void sendPower(f, val), 60);
@@ -988,6 +1101,24 @@ function initBlockWorkspace(blockId: string, token: string, demoMode: boolean) {
     document.getElementById('btnWakeChunk')?.addEventListener('click', () => void handleWake());
     document.getElementById('btnRenewChunk')?.addEventListener('click', () => void handleWake());
   }
+
+  // Keyboard shortcuts: 1-6 select face, Space toggles selected Output face
+  window.addEventListener('keydown', (e) => {
+    if (!block) return;
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const idx = Number(e.key) - 1;
+    if (idx >= 0 && idx < FACES.length) {
+      selectedFace = FACES[idx];
+      patchLiveDom(block);
+      return;
+    }
+    if (e.code === 'Space' && block.mode === 'OUTPUT') {
+      e.preventDefault();
+      const next = (block.faces[selectedFace] ?? 0) > 0 ? 0 : lastNonZero[selectedFace] || 15;
+      void sendPower(selectedFace, next);
+    }
+  });
 
   void loadInitial();
 }

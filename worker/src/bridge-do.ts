@@ -44,6 +44,7 @@ export class BridgeHub implements DurableObject {
     connectedAt: 0,
   };
 
+  private static readonly MAX_SSE_STREAMS = 500;
   private readonly pending = new Map<string, PendingReq>();
   private readonly blockStreams = new Map<string, Set<SseClient>>();
   private readonly adminStreams = new Set<SseClient>();
@@ -299,6 +300,9 @@ export class BridgeHub implements DurableObject {
     onCleanup: (client: SseClient) => void,
     initialFrame: string
   ): Response {
+    if (this.countStreams() >= BridgeHub.MAX_SSE_STREAMS) {
+      return this.jsonResponse(503, { error: 'Edge SSE stream capacity reached' });
+    }
     const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
     const writer = writable.getWriter();
 

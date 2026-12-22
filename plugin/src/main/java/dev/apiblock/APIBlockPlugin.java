@@ -151,12 +151,17 @@ public final class APIBlockPlugin extends JavaPlugin {
             tickDurabilityHud();
         }, 20L, 10L);
         Bukkit.getScheduler().runTaskTimer(this, () -> chunkLeaseManager.tickCleanup(), 40L, 20L);
+        Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> rateLimiter.pruneIdleBuckets(), 6000L, 6000L);
 
         // Initialize already-loaded chunks after worlds finish booting
         Bukkit.getScheduler().runTaskLater(this, this::bootstrapLoadedBlocks, 5L);
     }
 
     private void bootstrapLoadedBlocks() {
+        int purged = visualManager.purgeOrphanVisuals();
+        if (purged > 0) {
+            getLogger().info("Cleaned up " + purged + " orphaned APIBlock visual entities from previous session.");
+        }
         for (ApiBlockData data : repository.listAll()) {
             World world = Bukkit.getWorld(data.getWorld());
             boolean loaded = world != null && world.isChunkLoaded(data.getChunkX(), data.getChunkZ());

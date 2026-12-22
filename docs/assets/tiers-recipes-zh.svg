@@ -1,0 +1,301 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="668" viewBox="0 0 1200 668">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0e17"/>
+      <stop offset="50%" stop-color="#0f1524"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <radialGradient id="redGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(255,77,66,0.34)"/>
+      <stop offset="100%" stop-color="rgba(255,77,66,0)"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(0,212,255,0.26)"/>
+      <stop offset="100%" stop-color="rgba(0,212,255,0)"/>
+    </radialGradient>
+    <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb923c"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    
+  </defs>
+  <rect width="1200" height="668" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="668" rx="16" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="666" rx="15" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1.5"/>
+
+  <text x="28" y="42" fill="#f8fafc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="22" font-weight="800">六阶生存成长体系与核心 3x3 合成配方（每轮均产出 x2）</text>
+  <text x="28" y="66" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="13">从生存第一天手搓木制开关，到工厂量产铁/钻级节点，直至下界之星赋能的无限耐久终极核心</text>
+
+  <g transform="translate(28, 96)">
+        <rect width="368" height="260" rx="14" fill="#111827" stroke="#d99b52" stroke-opacity="0.45" stroke-width="1.3"/>
+        <rect width="368" height="4" rx="2" fill="#d99b52"/>
+
+        <g>
+    
+    <polygon points="46,30 68.51599999999999,43 46,56 23.484,43" fill="#8c6239" stroke="#b07d4b" stroke-width="1.5"/>
+    <polygon points="23.484,43 46,56 46,82 23.484,69" fill="#6d4c2c" stroke="#b07d4b" stroke-width="1.5"/>
+    <polygon points="68.51599999999999,43 46,56 46,82 68.51599999999999,69" fill="#543a21" stroke="#b07d4b" stroke-width="1.5"/>
+    <polygon points="46,37.28 55.907039999999995,43 46,48.72 36.092960000000005,43" fill="#ef4444" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="29.788480000000007,53.92 39.69552,59.64 39.69552,71.08 29.788480000000007,65.36" fill="#ef4444" opacity="0.72"/>
+    <polygon points="52.30448,59.64 62.21151999999999,53.92 62.21151999999999,65.36 52.30448,71.08" fill="#ef4444" opacity="0.58"/>
+    <circle cx="46" cy="56" r="2.5" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <text x="86" y="38" fill="#d99b52" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="16" font-weight="800">木制 WOOD</text>
+        <rect x="296" y="20" width="54" height="22" rx="6" fill="rgba(255,255,255,0.06)" stroke="#d99b52" stroke-opacity="0.5"/>
+        <text x="323" y="35" text-anchor="middle" fill="#f8fafc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">x2</text>
+
+        <text x="86" y="60" fill="#e2e8f0" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">耐久: 1,500 | 2 req/s</text>
+        <text x="86" y="80" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">仅开关 (0 / 15)</text>
+        <text x="86" y="98" fill="#7dd3fc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">约 12 原木等效</text>
+
+        <rect x="18" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="128" width="22" height="22" rx="3" fill="#6b4a2b" stroke="#3f2a17" stroke-width="1.5"/>
+              <rect x="29" y="133" width="12" height="12" rx="2" fill="#a67c52"/><rect x="56" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="62" y="128" width="22" height="22" rx="2" fill="#c2955b" stroke="#7c5b32" stroke-width="1.3"/>
+              <line x1="62" y1="139" x2="84" y2="139" stroke="#7c5b32" stroke-width="1.2"/><rect x="94" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="128" width="22" height="22" rx="3" fill="#6b4a2b" stroke="#3f2a17" stroke-width="1.5"/>
+              <rect x="105" y="133" width="12" height="12" rx="2" fill="#a67c52"/><rect x="18" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="166" width="22" height="22" rx="3" fill="#7c828d" stroke="#4b515c" stroke-width="1.4"/>
+              <rect x="28" y="170" width="7" height="6" fill="#9ca3af" opacity="0.6"/>
+              <rect x="36" y="178" width="6" height="6" fill="#5b616e" opacity="0.7"/><rect x="56" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><circle cx="73" cy="177" r="7" fill="#ef4444"/><circle cx="69" cy="175" r="3" fill="#fca5a5"/><rect x="94" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="166" width="22" height="22" rx="3" fill="#7c828d" stroke="#4b515c" stroke-width="1.4"/>
+              <rect x="104" y="170" width="7" height="6" fill="#9ca3af" opacity="0.6"/>
+              <rect x="112" y="178" width="6" height="6" fill="#5b616e" opacity="0.7"/><rect x="18" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="204" width="22" height="22" rx="2" fill="#c2955b" stroke="#7c5b32" stroke-width="1.3"/>
+              <line x1="24" y1="215" x2="46" y2="215" stroke="#7c5b32" stroke-width="1.2"/><rect x="56" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="70.5" y="211" width="5" height="14" rx="1" fill="#8b5a2b"/>
+              <circle cx="73" cy="209" r="5.5" fill="#ff4d42" filter="url(#glowSoft)"/><rect x="94" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="204" width="22" height="22" rx="2" fill="#c2955b" stroke="#7c5b32" stroke-width="1.3"/>
+              <line x1="100" y1="215" x2="122" y2="215" stroke="#7c5b32" stroke-width="1.2"/>
+
+        <line x1="140" y1="178" x2="170" y2="178" stroke="#d99b52" stroke-width="2" marker-end="url(#arrowSlate)"/>
+        <rect x="178" y="128" width="174" height="102" rx="10" fill="#0b101b" stroke="rgba(148,163,184,0.18)"/>
+        <text x="190" y="150" fill="#cbd5e1" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">OUTPUT RECIPE (3x3)</text>
+        <text x="190" y="172" fill="#e2e8f0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">原木+木板+圆石+红石</text>
+        <text x="190" y="196" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">同级无序互转：</text>
+        <text x="190" y="214" fill="#d99b52" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">+侦测器 / +红石火把</text>
+      </g>
+<g transform="translate(414, 96)">
+        <rect width="368" height="260" rx="14" fill="#111827" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.3"/>
+        <rect width="368" height="4" rx="2" fill="#94a3b8"/>
+
+        <g>
+    
+    <polygon points="46,30 68.51599999999999,43 46,56 23.484,43" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1.5"/>
+    <polygon points="23.484,43 46,56 46,82 23.484,69" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/>
+    <polygon points="68.51599999999999,43 46,56 46,82 68.51599999999999,69" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/>
+    <polygon points="46,37.28 55.907039999999995,43 46,48.72 36.092960000000005,43" fill="#f97316" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="29.788480000000007,53.92 39.69552,59.64 39.69552,71.08 29.788480000000007,65.36" fill="#f97316" opacity="0.72"/>
+    <polygon points="52.30448,59.64 62.21151999999999,53.92 62.21151999999999,65.36 52.30448,71.08" fill="#f97316" opacity="0.58"/>
+    <circle cx="46" cy="56" r="2.5" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <text x="86" y="38" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="16" font-weight="800">石制 STONE</text>
+        <rect x="296" y="20" width="54" height="22" rx="6" fill="rgba(255,255,255,0.06)" stroke="#94a3b8" stroke-opacity="0.5"/>
+        <text x="323" y="35" text-anchor="middle" fill="#f8fafc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">x2</text>
+
+        <text x="86" y="60" fill="#e2e8f0" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">耐久: 8,000 | 5 req/s</text>
+        <text x="86" y="80" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">0-15 模拟强度+脉冲</text>
+        <text x="86" y="98" fill="#7dd3fc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">+光照/天气/昼夜</text>
+
+        <rect x="18" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="128" width="22" height="22" rx="3" fill="#7c828d" stroke="#4b515c" stroke-width="1.4"/>
+              <rect x="28" y="132" width="7" height="6" fill="#9ca3af" opacity="0.6"/>
+              <rect x="36" y="140" width="6" height="6" fill="#5b616e" opacity="0.7"/><rect x="56" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><circle cx="73" cy="139" r="7" fill="#ef4444"/><circle cx="69" cy="137" r="3" fill="#fca5a5"/><rect x="94" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="128" width="22" height="22" rx="3" fill="#7c828d" stroke="#4b515c" stroke-width="1.4"/>
+              <rect x="104" y="132" width="7" height="6" fill="#9ca3af" opacity="0.6"/>
+              <rect x="112" y="140" width="6" height="6" fill="#5b616e" opacity="0.7"/><rect x="18" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="170" width="22" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+              <circle cx="30" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="40" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="35" cy="171" r="2.6" fill="#f8fafc"/><rect x="56" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="63,179 70,169 83,173 76,185" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/><rect x="94" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="170" width="22" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+              <circle cx="106" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="116" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="111" cy="171" r="2.6" fill="#f8fafc"/><rect x="18" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="204" width="22" height="22" rx="3" fill="#7c828d" stroke="#4b515c" stroke-width="1.4"/>
+              <rect x="28" y="208" width="7" height="6" fill="#9ca3af" opacity="0.6"/>
+              <rect x="36" y="216" width="6" height="6" fill="#5b616e" opacity="0.7"/><rect x="56" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="70.5" y="211" width="5" height="14" rx="1" fill="#8b5a2b"/>
+              <circle cx="73" cy="209" r="5.5" fill="#ff4d42" filter="url(#glowSoft)"/><rect x="94" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="204" width="22" height="22" rx="3" fill="#7c828d" stroke="#4b515c" stroke-width="1.4"/>
+              <rect x="104" y="208" width="7" height="6" fill="#9ca3af" opacity="0.6"/>
+              <rect x="112" y="216" width="6" height="6" fill="#5b616e" opacity="0.7"/>
+
+        <line x1="140" y1="178" x2="170" y2="178" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrowSlate)"/>
+        <rect x="178" y="128" width="174" height="102" rx="10" fill="#0b101b" stroke="rgba(148,163,184,0.18)"/>
+        <text x="190" y="150" fill="#cbd5e1" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">OUTPUT RECIPE (3x3)</text>
+        <text x="190" y="172" fill="#e2e8f0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">圆石+中继器+铁粒</text>
+        <text x="190" y="196" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">同级无序互转：</text>
+        <text x="190" y="214" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">+侦测器 / +红石火把</text>
+      </g>
+<g transform="translate(800, 96)">
+        <rect width="368" height="260" rx="14" fill="#111827" stroke="#e2e8f0" stroke-opacity="0.45" stroke-width="1.3"/>
+        <rect width="368" height="4" rx="2" fill="#e2e8f0"/>
+
+        <g>
+    
+    <polygon points="46,30 68.51599999999999,43 46,56 23.484,43" fill="#e2e8f0" stroke="#f8fafc" stroke-width="1.5"/>
+    <polygon points="23.484,43 46,56 46,82 23.484,69" fill="#cbd5e1" stroke="#f8fafc" stroke-width="1.5"/>
+    <polygon points="68.51599999999999,43 46,56 46,82 68.51599999999999,69" fill="#94a3b8" stroke="#f8fafc" stroke-width="1.5"/>
+    <polygon points="46,37.28 55.907039999999995,43 46,48.72 36.092960000000005,43" fill="#ff4d42" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="29.788480000000007,53.92 39.69552,59.64 39.69552,71.08 29.788480000000007,65.36" fill="#ff4d42" opacity="0.72"/>
+    <polygon points="52.30448,59.64 62.21151999999999,53.92 62.21151999999999,65.36 52.30448,71.08" fill="#ff4d42" opacity="0.58"/>
+    <circle cx="46" cy="56" r="2.5" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <text x="86" y="38" fill="#e2e8f0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="16" font-weight="800">铁制 IRON</text>
+        <rect x="296" y="20" width="54" height="22" rx="6" fill="rgba(255,255,255,0.06)" stroke="#e2e8f0" stroke-opacity="0.5"/>
+        <text x="323" y="35" text-anchor="middle" fill="#f8fafc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">x2</text>
+
+        <text x="86" y="60" fill="#e2e8f0" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">耐久: 30,000 | 12 req/s</text>
+        <text x="86" y="80" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">+批量写入 / 邻接箱子</text>
+        <text x="86" y="98" fill="#7dd3fc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">+活塞/飞行器推动</text>
+
+        <rect x="18" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="25,141 32,131 45,135 38,147" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/><rect x="56" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="70.5" y="135" width="5" height="14" rx="1" fill="#8b5a2b"/>
+              <circle cx="73" cy="133" r="5.5" fill="#ff4d42" filter="url(#glowSoft)"/><rect x="94" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="101,141 108,131 121,135 114,147" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/><rect x="18" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="170" width="22" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+              <circle cx="30" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="40" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="35" cy="171" r="2.6" fill="#f8fafc"/><rect x="56" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><circle cx="73" cy="177" r="9" fill="#0f766e" stroke="#2dd4bf" stroke-width="1.5"/>
+              <circle cx="70" cy="174" r="2.8" fill="#99f6e4"/><rect x="94" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="170" width="22" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+              <circle cx="106" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="116" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="111" cy="171" r="2.6" fill="#f8fafc"/><rect x="18" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="25,217 32,207 45,211 38,223" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/><rect x="56" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="62" y="204" width="22" height="22" rx="3" fill="#dc2626" stroke="#f87171" stroke-width="1.4"/>
+              <rect x="68" y="210" width="10" height="10" fill="#ef4444"/><rect x="94" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="101,217 108,207 121,211 114,223" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+
+        <line x1="140" y1="178" x2="170" y2="178" stroke="#e2e8f0" stroke-width="2" marker-end="url(#arrowSlate)"/>
+        <rect x="178" y="128" width="174" height="102" rx="10" fill="#0b101b" stroke="rgba(148,163,184,0.18)"/>
+        <text x="190" y="150" fill="#cbd5e1" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">OUTPUT RECIPE (3x3)</text>
+        <text x="190" y="172" fill="#e2e8f0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">铁锭+比较器+珍珠</text>
+        <text x="190" y="196" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">同级无序互转：</text>
+        <text x="190" y="214" fill="#e2e8f0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">+侦测器 / +红石火把</text>
+      </g>
+<g transform="translate(28, 376)">
+        <rect width="368" height="260" rx="14" fill="#111827" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="1.3"/>
+        <rect width="368" height="4" rx="2" fill="#22d3ee"/>
+
+        <g>
+    
+    <polygon points="46,30 68.51599999999999,43 46,56 23.484,43" fill="#38bdf8" stroke="#7dd3fc" stroke-width="1.5"/>
+    <polygon points="23.484,43 46,56 46,82 23.484,69" fill="#0ea5e9" stroke="#7dd3fc" stroke-width="1.5"/>
+    <polygon points="68.51599999999999,43 46,56 46,82 68.51599999999999,69" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.5"/>
+    <polygon points="46,37.28 55.907039999999995,43 46,48.72 36.092960000000005,43" fill="#38bdf8" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="29.788480000000007,53.92 39.69552,59.64 39.69552,71.08 29.788480000000007,65.36" fill="#38bdf8" opacity="0.72"/>
+    <polygon points="52.30448,59.64 62.21151999999999,53.92 62.21151999999999,65.36 52.30448,71.08" fill="#38bdf8" opacity="0.58"/>
+    <circle cx="46" cy="56" r="2.5" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <text x="86" y="38" fill="#22d3ee" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="16" font-weight="800">钻石 DIAMOND</text>
+        <rect x="296" y="20" width="54" height="22" rx="6" fill="rgba(255,255,255,0.06)" stroke="#22d3ee" stroke-opacity="0.5"/>
+        <text x="323" y="35" text-anchor="middle" fill="#f8fafc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">x2</text>
+
+        <text x="86" y="60" fill="#e2e8f0" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">耐久: 150,000 | 20 req/s</text>
+        <text x="86" y="80" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">+3D扫描 / 实体雷达</text>
+        <text x="86" y="98" fill="#7dd3fc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">+体素相机 / 区块30s</text>
+
+        <rect x="18" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="35,129 45,139 35,149 25,139" fill="#22d3ee" stroke="#a5f3fc" stroke-width="1.4"/><rect x="56" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="62" y="128" width="22" height="22" rx="3" fill="#475569" stroke="#94a3b8" stroke-width="1.3"/>
+              <rect x="66" y="135" width="5" height="3" fill="#e2e8f0"/>
+              <rect x="75" y="135" width="5" height="3" fill="#e2e8f0"/>
+              <rect x="68" y="142" width="10" height="3" fill="#ef4444"/><rect x="94" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="111,129 121,139 111,149 101,139" fill="#22d3ee" stroke="#a5f3fc" stroke-width="1.4"/><rect x="18" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="170" width="22" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+              <circle cx="30" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="40" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="35" cy="171" r="2.6" fill="#f8fafc"/><rect x="56" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><circle cx="73" cy="177" r="9.5" fill="#047857" stroke="#34d399" stroke-width="1.4"/>
+              <ellipse cx="73" cy="177" rx="3" ry="6" fill="#0f172a"/>
+              <circle cx="72" cy="175" r="1.5" fill="#a7f3d0"/><rect x="94" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="170" width="22" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+              <circle cx="106" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="116" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="111" cy="171" r="2.6" fill="#f8fafc"/><rect x="18" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="35,205 45,215 35,225 25,215" fill="#22d3ee" stroke="#a5f3fc" stroke-width="1.4"/><rect x="56" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="62" y="204" width="22" height="22" rx="3" fill="#dc2626" stroke="#f87171" stroke-width="1.4"/>
+              <rect x="68" y="210" width="10" height="10" fill="#ef4444"/><rect x="94" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="111,205 121,215 111,225 101,215" fill="#22d3ee" stroke="#a5f3fc" stroke-width="1.4"/>
+
+        <line x1="140" y1="178" x2="170" y2="178" stroke="#22d3ee" stroke-width="2" marker-end="url(#arrowSlate)"/>
+        <rect x="178" y="128" width="174" height="102" rx="10" fill="#0b101b" stroke="rgba(148,163,184,0.18)"/>
+        <text x="190" y="150" fill="#cbd5e1" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">OUTPUT RECIPE (3x3)</text>
+        <text x="190" y="172" fill="#e2e8f0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">钻石+侦测器+末影眼</text>
+        <text x="190" y="196" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">同级无序互转：</text>
+        <text x="190" y="214" fill="#22d3ee" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">+侦测器 / +红石火把</text>
+      </g>
+<g transform="translate(414, 376)">
+        <rect width="368" height="260" rx="14" fill="#111827" stroke="#a855f7" stroke-opacity="0.45" stroke-width="1.3"/>
+        <rect width="368" height="4" rx="2" fill="#a855f7"/>
+
+        <g>
+    
+    <polygon points="46,30 68.51599999999999,43 46,56 23.484,43" fill="#57534e" stroke="#a855f7" stroke-width="1.5"/>
+    <polygon points="23.484,43 46,56 46,82 23.484,69" fill="#44403c" stroke="#a855f7" stroke-width="1.5"/>
+    <polygon points="68.51599999999999,43 46,56 46,82 68.51599999999999,69" fill="#292524" stroke="#a855f7" stroke-width="1.5"/>
+    <polygon points="46,37.28 55.907039999999995,43 46,48.72 36.092960000000005,43" fill="#c084fc" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="29.788480000000007,53.92 39.69552,59.64 39.69552,71.08 29.788480000000007,65.36" fill="#c084fc" opacity="0.72"/>
+    <polygon points="52.30448,59.64 62.21151999999999,53.92 62.21151999999999,65.36 52.30448,71.08" fill="#c084fc" opacity="0.58"/>
+    <circle cx="46" cy="56" r="2.5" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <text x="86" y="38" fill="#a855f7" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="16" font-weight="800">下界合金</text>
+        <rect x="296" y="20" width="54" height="22" rx="6" fill="rgba(255,255,255,0.06)" stroke="#a855f7" stroke-opacity="0.5"/>
+        <text x="323" y="35" text-anchor="middle" fill="#f8fafc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">x2</text>
+
+        <text x="86" y="60" fill="#e2e8f0" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">耐久: 1,000,000 | 30 req/s</text>
+        <text x="86" y="80" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">40x28 相机 / r=3 扫描</text>
+        <text x="86" y="98" fill="#7dd3fc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">区块强加载 120s</text>
+
+        <rect x="18" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="128" width="22" height="22" rx="3" fill="#1e1b2e" stroke="#7e22ce" stroke-width="1.5"/>
+              <circle cx="31" cy="136" r="2.5" fill="#c084fc"/>
+              <circle cx="39" cy="143" r="2.5" fill="#a855f7"/><rect x="56" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="73,129 83,139 73,149 63,139" fill="#22d3ee" stroke="#a5f3fc" stroke-width="1.4"/><rect x="94" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="128" width="22" height="22" rx="3" fill="#1e1b2e" stroke="#7e22ce" stroke-width="1.5"/>
+              <circle cx="107" cy="136" r="2.5" fill="#c084fc"/>
+              <circle cx="115" cy="143" r="2.5" fill="#a855f7"/><rect x="18" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="170" width="22" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+              <circle cx="30" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="40" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="35" cy="171" r="2.6" fill="#f8fafc"/><rect x="56" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="62,180 70,169 84,173 76,185" fill="#44403c" stroke="#a8a29e" stroke-width="1.4"/><rect x="94" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="170" width="22" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+              <circle cx="106" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="116" cy="176" r="3" fill="#ef4444"/>
+              <circle cx="111" cy="171" r="2.6" fill="#f8fafc"/><rect x="18" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="204" width="22" height="22" rx="3" fill="#1e1b2e" stroke="#7e22ce" stroke-width="1.5"/>
+              <circle cx="31" cy="212" r="2.5" fill="#c084fc"/>
+              <circle cx="39" cy="219" r="2.5" fill="#a855f7"/><rect x="56" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="62" y="204" width="22" height="22" rx="3" fill="#dc2626" stroke="#f87171" stroke-width="1.4"/>
+              <rect x="68" y="210" width="10" height="10" fill="#ef4444"/><rect x="94" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="204" width="22" height="22" rx="3" fill="#1e1b2e" stroke="#7e22ce" stroke-width="1.5"/>
+              <circle cx="107" cy="212" r="2.5" fill="#c084fc"/>
+              <circle cx="115" cy="219" r="2.5" fill="#a855f7"/>
+
+        <line x1="140" y1="178" x2="170" y2="178" stroke="#a855f7" stroke-width="2" marker-end="url(#arrowSlate)"/>
+        <rect x="178" y="128" width="174" height="102" rx="10" fill="#0b101b" stroke="rgba(148,163,184,0.18)"/>
+        <text x="190" y="150" fill="#cbd5e1" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">OUTPUT RECIPE (3x3)</text>
+        <text x="190" y="172" fill="#e2e8f0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">哭泣黑曜石+合金锭</text>
+        <text x="190" y="196" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">同级无序互转：</text>
+        <text x="190" y="214" fill="#a855f7" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">+侦测器 / +红石火把</text>
+      </g>
+<g transform="translate(800, 376)">
+        <rect width="368" height="260" rx="14" fill="#111827" stroke="#e879f9" stroke-opacity="0.45" stroke-width="1.3"/>
+        <rect width="368" height="4" rx="2" fill="#e879f9"/>
+
+        <g>
+    
+    <polygon points="46,30 68.51599999999999,43 46,56 23.484,43" fill="#312e81" stroke="#f0abfc" stroke-width="1.5"/>
+    <polygon points="23.484,43 46,56 46,82 23.484,69" fill="#1e1b4b" stroke="#f0abfc" stroke-width="1.5"/>
+    <polygon points="68.51599999999999,43 46,56 46,82 68.51599999999999,69" fill="#0f172a" stroke="#f0abfc" stroke-width="1.5"/>
+    <polygon points="46,37.28 55.907039999999995,43 46,48.72 36.092960000000005,43" fill="#f0abfc" opacity="0.92" filter="url(#glowSoft)"/>
+    <polygon points="29.788480000000007,53.92 39.69552,59.64 39.69552,71.08 29.788480000000007,65.36" fill="#f0abfc" opacity="0.72"/>
+    <polygon points="52.30448,59.64 62.21151999999999,53.92 62.21151999999999,65.36 52.30448,71.08" fill="#f0abfc" opacity="0.58"/>
+    <circle cx="46" cy="56" r="2.5" fill="#ffffff" opacity="0.9"/>
+  </g>
+        <text x="86" y="38" fill="#e879f9" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="16" font-weight="800">星辰合金</text>
+        <rect x="296" y="20" width="54" height="22" rx="6" fill="rgba(255,255,255,0.06)" stroke="#e879f9" stroke-opacity="0.5"/>
+        <text x="323" y="35" text-anchor="middle" fill="#f8fafc" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">x2</text>
+
+        <text x="86" y="60" fill="#e2e8f0" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">耐久: 无限耐久 | 45 req/s</text>
+        <text x="86" y="80" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">永不磨损 · 48x32 相机</text>
+        <text x="86" y="98" fill="#7dd3fc" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">全特性拉满 · 区块300s</text>
+
+        <rect x="18" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="24,142 32,131 46,135 38,147" fill="#44403c" stroke="#a8a29e" stroke-width="1.4"/><rect x="56" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><circle cx="73" cy="139" r="9.5" fill="#047857" stroke="#34d399" stroke-width="1.4"/>
+              <ellipse cx="73" cy="139" rx="3" ry="6" fill="#0f172a"/>
+              <circle cx="72" cy="137" r="1.5" fill="#a7f3d0"/><rect x="94" y="122" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="100,142 108,131 122,135 114,147" fill="#44403c" stroke="#a8a29e" stroke-width="1.4"/><rect x="18" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="166" width="22" height="22" rx="3" fill="#1e1b2e" stroke="#7e22ce" stroke-width="1.5"/>
+              <circle cx="31" cy="174" r="2.5" fill="#c084fc"/>
+              <circle cx="39" cy="181" r="2.5" fill="#a855f7"/><rect x="56" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><polygon points="73,165 76.5,173.5 85,177 76.5,180.5 73,189 69.5,180.5 61,177 69.5,173.5" fill="#f5d0fe" stroke="#e879f9" stroke-width="1.4" filter="url(#glowSoft)"/><rect x="94" y="160" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="166" width="22" height="22" rx="3" fill="#1e1b2e" stroke="#7e22ce" stroke-width="1.5"/>
+              <circle cx="107" cy="174" r="2.5" fill="#c084fc"/>
+              <circle cx="115" cy="181" r="2.5" fill="#a855f7"/><rect x="18" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="24" y="204" width="22" height="22" rx="3" fill="#dc2626" stroke="#f87171" stroke-width="1.4"/>
+              <rect x="30" y="210" width="10" height="10" fill="#ef4444"/><rect x="56" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><circle cx="73" cy="215" r="9.5" fill="#047857" stroke="#34d399" stroke-width="1.4"/>
+              <ellipse cx="73" cy="215" rx="3" ry="6" fill="#0f172a"/>
+              <circle cx="72" cy="213" r="1.5" fill="#a7f3d0"/><rect x="94" y="198" width="34" height="34" rx="5" fill="#0b101b" stroke="rgba(148,163,184,0.22)"/><rect x="100" y="204" width="22" height="22" rx="3" fill="#dc2626" stroke="#f87171" stroke-width="1.4"/>
+              <rect x="106" y="210" width="10" height="10" fill="#ef4444"/>
+
+        <line x1="140" y1="178" x2="170" y2="178" stroke="#e879f9" stroke-width="2" marker-end="url(#arrowSlate)"/>
+        <rect x="178" y="128" width="174" height="102" rx="10" fill="#0b101b" stroke="rgba(148,163,184,0.18)"/>
+        <text x="190" y="150" fill="#cbd5e1" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">OUTPUT RECIPE (3x3)</text>
+        <text x="190" y="172" fill="#e2e8f0" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="11.5">下界之星 + 合金锭</text>
+        <text x="190" y="196" fill="#94a3b8" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">同级无序互转：</text>
+        <text x="190" y="214" fill="#e879f9" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif" font-size="10.5">+侦测器 / +红石火把</text>
+      </g>
+</svg>

@@ -1,0 +1,23 @@
+name = "apiblock-bridge"
+main = "src/index.ts"
+compatibility_date = "2025-02-01"
+
+[vars]
+# Optional display label for your server
+SERVER_NAME = "Minecraft APIBlock"
+# Edge rate-limit defaults (per IP / per block safety net before traffic hits MC)
+EDGE_RATE_LIMIT_PER_SEC = "30"
+EDGE_RATE_BURST = "60"
+
+# Set your shared tunnel secret via:
+#   npx wrangler secret put TUNNEL_SECRET
+# Make sure it matches `transport.worker.secret` in the plugin's config.yml!
+
+[durable_objects]
+bindings = [
+  { name = "BRIDGE_HUB", class_name = "BridgeHub" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BridgeHub"]

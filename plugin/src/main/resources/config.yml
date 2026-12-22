@@ -1,0 +1,151 @@
+# ==============================================================================
+# APIBlock Configuration
+# Compatible with Spigot / Paper / Purpur 1.16.5 - 1.21.x - 26.x / 27.x+
+# ==============================================================================
+
+# Which link base URL is shown to players in-game when placing/right-clicking a block.
+# Options:
+#   "auto"   -> prefers worker.public-url if worker is enabled, else direct.public-url
+#   "worker" -> always show Cloudflare Worker URL
+#   "direct" -> always show Direct HTTP URL
+primary-link-mode: "auto"
+
+transport:
+  # ----------------------------------------------------------------------------
+  # Mode 1: Direct Port (MC server hosts HTTP + SSE + Web UI directly)
+  # ----------------------------------------------------------------------------
+  direct:
+    enabled: true
+    bind-host: "0.0.0.0"
+    port: 8765
+    # Public URL used in clickable chat links (change to your domain or server IP!)
+    public-url: "http://127.0.0.1:8765"
+    threads: 8
+
+  # ----------------------------------------------------------------------------
+  # Mode 2: Cloudflare Worker Reverse Tunnel (MC server dials OUT via WSS!)
+  # Zero public ports needed on your Minecraft server.
+  # ----------------------------------------------------------------------------
+  worker:
+    enabled: false
+    # Public base URL of your deployed Cloudflare Worker (no trailing slash)
+    public-url: "https://apiblock-bridge.your-subdomain.workers.dev"
+    # Optional explicit tunnel WS URL; if blank, derived as wss://<public-url>/_mc/tunnel
+    tunnel-url: ""
+    # Must match `npx wrangler secret put TUNNEL_SECRET` on your Worker!
+    secret: "change-me-to-a-long-random-secret"
+    reconnect-initial-seconds: 2
+    reconnect-max-seconds: 30
+
+# ------------------------------------------------------------------------------
+# Abuse Prevention, Quotas & TPS-Aware Adaptive Rate Limiting
+# ------------------------------------------------------------------------------
+limits:
+  # Max APIBlocks a normal player can place (bypassed by apiblock.bypass.limit)
+  max-blocks-per-player: 16
+
+  # Per-block rate limit (token bucket): allows responsive high-frequency updates
+  # while preventing any single block from spamming redstone physics.
+  per-block-rps: 15.0
+  per-block-burst: 30.0
+
+  # Per-player aggregate rate limit across all blocks owned by one player
+  per-player-rps: 40.0
+  per-player-burst: 80.0
+
+  # Global server API rate limit across all players
+  global-rps: 200.0
+  global-burst: 400.0
+
+  # Maximum Output redstone block writes applied on the main thread per tick (20 ticks/sec)
+  max-redstone-updates-per-tick: 64
+
+  # Maximum allowed pulse durationMs in a single API call
+  max-pulse-duration-ms: 60000
+
+  # TPS-aware protection: scales rate-limit capacity down when server TPS dips
+  tps-protection:
+    enabled: true
+    soft-threshold: 18.5
+    hard-threshold: 16.0
+
+# ------------------------------------------------------------------------------
+# Admin Session Links (/apiblock admin)
+# ------------------------------------------------------------------------------
+admin:
+  session-ttl-minutes: 60
+
+# ------------------------------------------------------------------------------
+# In-Game Appearance & Visuals
+# ------------------------------------------------------------------------------
+visuals:
+  # Base solid blocks (1.16.5+ compatible). Must be solid full blocks for clean redstone!
+  output-material: "LODESTONE"
+  input-material: "CHISELED_POLISHED_BLACKSTONE"
+
+  # On MC 1.19.4+ (including 1.20.x, 1.21.x, 26.x+), render glowing 3D BlockDisplay
+  # LED pads on every face + floating compact label. Automatically skipped on 1.16-1.19.3.
+  use-display-entities: true
+  show-floating-label: true
+
+  # Subtle particles on active faces (always used as fallback on 1.16.5-1.19.3)
+  particles: true
+
+# ------------------------------------------------------------------------------
+# Physics & Flying-Machine Compatibility
+# ------------------------------------------------------------------------------
+physics:
+  # Allow pistons & slime/honey flying machines to push/pull APIBlocks!
+  # Coordinates, 3D visuals, and live SSE streams follow the block automatically.
+  allow-piston-move: true
+
+# ------------------------------------------------------------------------------
+# On-Demand Budgeted Chunk Loading (for remote farms / technical facilities)
+# ------------------------------------------------------------------------------
+chunk-loading:
+  enabled: true
+  # Automatically wake an unloaded APIBlock's chunk when an API call arrives
+  auto-load-on-api: true
+  default-lease-seconds: 30
+  max-lease-seconds: 300
+  # Strict caps so players cannot force-load too many chunks
+  max-global-chunks: 16
+  max-per-player-chunks: 2
+  # Pause new chunk leases & auto-release if TPS drops below threshold
+  min-tps: 17.0
+
+# ------------------------------------------------------------------------------
+# Fair World Sensors & Bounded Local Scan (Anti-X-Ray Protected)
+# ------------------------------------------------------------------------------
+sensors:
+  enabled: true
+  # Exposes container fill ratio & comparator level (0-15) for adjacent chests/hoppers
+  container-summary: true
+  entity-radar:
+    enabled: true
+    max-radius: 8.0
+    # Keep false in survival so players cannot track specific player names remotely
+    expose-player-names: false
+  local-scan:
+    enabled: true
+    max-radius: 3
+    # Masks buried ores & spawners as MASKED_STONE so scan cannot be abused as X-Ray!
+    hide-buried-ores: true
+
+# ------------------------------------------------------------------------------
+# Voxel Raycast Camera Snapshot (Zero-NMS, Line-of-Sight Only, X-Ray Proof)
+# ------------------------------------------------------------------------------
+camera:
+  enabled: true
+  max-width: 48
+  max-height: 32
+  max-distance: 18
+  cooldown-ms: 1500
+  min-tps: 17.0
+
+# ------------------------------------------------------------------------------
+# Survival Crafting Recipes
+# ------------------------------------------------------------------------------
+recipes:
+  enabled: true
+  allow-mode-conversion: true

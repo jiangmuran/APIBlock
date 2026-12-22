@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build & Embed Web UI
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run build
+
+      - name: Typecheck Cloudflare Worker
+        working-directory: worker
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run typecheck
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Build & Test Spigot Plugin (Java 8 Bytecode)
+        working-directory: plugin
+        run: mvn -B clean package
+
+      - name: Upload Shaded Plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: APIBlock-plugin-jar
+          path: plugin/target/APIBlock-*.jar

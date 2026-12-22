@@ -1,0 +1,23 @@
+name: APIBlock
+version: '${project.version}'
+main: dev.apiblock.APIBlockPlugin
+api-version: '1.16'
+author: APIBlock
+description: Craftable bidirectional Redstone-to-API bridge block with Direct HTTP and Cloudflare Worker reverse tunnel.
+
+commands:
+  apiblock:
+    description: Manage APIBlocks, generate admin links, and inspect status.
+    usage: /apiblock <list|rename|regen|admin|give|status|reload>
+    aliases: [ab]
+
+permissions:
+  apiblock.use:
+    description: Craft, place, and use APIBlocks.
+    default: true
+  apiblock.admin:
+    description: Generate admin dashboard links, give blocks, reload config, and manage all blocks.
+    default: op
+  apiblock.bypass.limit:
+    description: Bypass the per-player maximum APIBlock placement limit.
+    default: op

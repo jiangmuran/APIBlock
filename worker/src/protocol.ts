@@ -25,7 +25,7 @@ export interface TunnelHelloMessage {
 
 export interface TunnelEventMessage {
   type: 'event';
-  event: 'state' | 'deleted';
+  event: 'state' | 'deleted' | 'revoked';
   blockId: string;
   payload: unknown;
 }
@@ -33,6 +33,7 @@ export interface TunnelEventMessage {
 export interface TunnelPingMessage {
   type: 'ping' | 'pong';
   ts: number;
+  tps?: number;
 }
 
 export type IncomingMcMessage =

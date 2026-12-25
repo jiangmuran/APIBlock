@@ -18,7 +18,8 @@ interface TokenBucket {
 
 interface SseClient {
   writer: WritableStreamDefaultWriter<Uint8Array>;
-  keepalive: ReturnType<typeof setInterval>;
+  /** Ends the stream and forgets the client. Safe to call more than once. */
+  drop: () => void;
 }
 
 const encoder = new TextEncoder();
@@ -45,6 +46,9 @@ export class BridgeHub implements DurableObject {
   };
 
   private static readonly MAX_SSE_STREAMS = 500;
+  private static readonly MAX_BODY_BYTES = 65536;
+  /** Frames a client may fall behind before it is dropped instead of buffered without limit. */
+  private static readonly MAX_BACKLOG = 128;
   private readonly pending = new Map<string, PendingReq>();
   private readonly blockStreams = new Map<string, Set<SseClient>>();
   private readonly adminStreams = new Set<SseClient>();
@@ -98,20 +102,23 @@ export class BridgeHub implements DurableObject {
       });
     }
 
-    // 4. Real-time SSE endpoints (fanned out at the Cloudflare Edge!)
-    const blockStreamMatch = path.match(/^\/api\/v1\/blocks\/([^/]+)\/stream$/);
-    if (blockStreamMatch && request.method === 'GET') {
-      return this.handleBlockStream(request, decodeURIComponent(blockStreamMatch[1]));
-    }
-    if (path === '/api/v1/admin/stream' && request.method === 'GET') {
-      return this.handleAdminStream(request);
-    }
-
-    // 5. Standard API proxy over the reverse WebSocket
     try {
+      // 4. Real-time SSE endpoints, fanned out at the edge
+      const blockStreamMatch = path.match(/^\/api\/v1\/blocks\/([^/]+)\/stream$/);
+      if (blockStreamMatch && request.method === 'GET') {
+        return await this.handleBlockStream(request, blockStreamMatch[1]);
+      }
+      if (path === '/api/v1/admin/stream' && request.method === 'GET') {
+        return await this.handleAdminStream(request);
+      }
+
+      // 5. Standard API proxy over the reverse WebSocket
+      if (Number(request.headers.get('Content-Length') ?? 0) > BridgeHub.MAX_BODY_BYTES) {
+        return this.jsonResponse(413, { error: 'Payload too large (max 64KB)' });
+      }
       const bodyText =
         request.method === 'GET' || request.method === 'HEAD' ? '' : await request.text();
-      if (bodyText.length > 65536) {
+      if (bodyText.length > BridgeHub.MAX_BODY_BYTES) {
         return this.jsonResponse(413, { error: 'Payload too large (max 64KB)' });
       }
       const proxyRes = await this.forwardToMc({
@@ -149,9 +156,7 @@ export class BridgeHub implements DurableObject {
     }
 
     const auth = request.headers.get('Authorization') ?? '';
-    const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-    const querySecret = new URL(request.url).searchParams.get('secret') ?? '';
-    const provided = bearer || querySecret;
+    const provided = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
     if (!provided || !timingSafeEqual(provided, expectedSecret)) {
       return this.jsonResponse(401, { error: 'Invalid tunnel secret' });
     }
@@ -191,6 +196,10 @@ export class BridgeHub implements DurableObject {
           p.reject(new Error('Minecraft server tunnel disconnected'));
         }
         this.pending.clear();
+        // Viewers would miss every change until the tunnel is back. End their streams instead:
+        // they reconnect on their own and start from a fresh snapshot.
+        this.closeStreams(this.adminStreams);
+        for (const set of [...this.blockStreams.values()]) this.closeStreams(set);
       }
     };
 
@@ -216,6 +225,7 @@ export class BridgeHub implements DurableObject {
     }
 
     if (msg.type === 'ping') {
+      if (typeof msg.tps === 'number') this.mcMeta.tps = msg.tps;
       this.sendToMc({ type: 'pong', ts: msg.ts });
       return;
     }
@@ -235,8 +245,11 @@ export class BridgeHub implements DurableObject {
         this.mcMeta.tps = payloadObj.serverTps;
       }
       const sseFrame = `event: ${msg.event}\ndata: ${JSON.stringify(msg.payload)}\n\n`;
-      this.broadcastToSet(this.blockStreams.get(msg.blockId), sseFrame);
+      const viewers = this.blockStreams.get(msg.blockId);
+      this.broadcastToSet(viewers, sseFrame);
       this.broadcastToSet(this.adminStreams, sseFrame);
+      // Deleted block or rotated key: whoever is still connected used a link that is no longer valid
+      if (msg.event !== 'state' && viewers) this.closeStreams(viewers);
     }
   }
 
@@ -244,7 +257,7 @@ export class BridgeHub implements DurableObject {
     const url = new URL(request.url);
     const verifyRes = await this.forwardToMc({
       method: 'GET',
-      path: `/api/v1/blocks/${encodeURIComponent(blockId)}`,
+      path: `/api/v1/blocks/${blockId}`,
       query: url.search ? url.search.slice(1) : '',
       headers: this.pickForwardHeaders(request.headers),
       body: '',
@@ -291,14 +304,16 @@ export class BridgeHub implements DurableObject {
     return this.createSseResponse(
       (client) => this.adminStreams.add(client),
       (client) => this.adminStreams.delete(client),
-      `: connected\n\n`
+      `: connected\n\n`,
+      (this.safeParse(verifyRes.body) as { expiresAt?: number }).expiresAt
     );
   }
 
   private createSseResponse(
     onRegister: (client: SseClient) => void,
     onCleanup: (client: SseClient) => void,
-    initialFrame: string
+    initialFrame: string,
+    expiresAt = Infinity
   ): Response {
     if (this.countStreams() >= BridgeHub.MAX_SSE_STREAMS) {
       return this.jsonResponse(503, { error: 'Edge SSE stream capacity reached' });
@@ -308,24 +323,20 @@ export class BridgeHub implements DurableObject {
 
     const client: SseClient = {
       writer,
-      keepalive: setInterval(() => {
-        writer.write(encoder.encode(': keepalive\n\n')).catch(() => {
-          clearInterval(client.keepalive);
-          onCleanup(client);
-        });
-      }, 20000),
+      drop: () => {
+        clearInterval(keepalive);
+        onCleanup(client);
+        writer.close().catch(() => {});
+      },
     };
+    const keepalive = setInterval(() => {
+      if (Date.now() >= expiresAt) client.drop();
+      else this.writeFrame(client, encoder.encode(': keepalive\n\n'));
+    }, 20000);
 
     onRegister(client);
-    writer.write(encoder.encode(initialFrame)).catch(() => {
-      clearInterval(client.keepalive);
-      onCleanup(client);
-    });
-
-    writer.closed.finally(() => {
-      clearInterval(client.keepalive);
-      onCleanup(client);
-    });
+    this.writeFrame(client, encoder.encode(initialFrame));
+    writer.closed.catch(() => {}).finally(client.drop);
 
     const headers = new Headers({
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -340,12 +351,20 @@ export class BridgeHub implements DurableObject {
   private broadcastToSet(set: Set<SseClient> | undefined, frame: string): void {
     if (!set || set.size === 0) return;
     const bytes = encoder.encode(frame);
-    for (const client of Array.from(set)) {
-      client.writer.write(bytes).catch(() => {
-        clearInterval(client.keepalive);
-        set.delete(client);
-      });
+    for (const client of [...set]) this.writeFrame(client, bytes);
+  }
+
+  private writeFrame(client: SseClient, bytes: Uint8Array): void {
+    if ((client.writer.desiredSize ?? 0) < -BridgeHub.MAX_BACKLOG) {
+      client.writer.abort('Client too slow').catch(() => {});
+      client.drop();
+      return;
     }
+    client.writer.write(bytes).catch(client.drop);
+  }
+
+  private closeStreams(set: Set<SseClient>): void {
+    for (const client of [...set]) client.drop();
   }
 
   private forwardToMc(

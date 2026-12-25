@@ -31,16 +31,17 @@ export default {
 
     // Serve the embedded Web UI directly from Cloudflare Edge (zero MC round-trip!)
     if (
-      request.method === 'GET' &&
+      (request.method === 'GET' || request.method === 'HEAD') &&
       (path === '/' || path === '/demo' || path === '/admin' || path.startsWith('/b/'))
     ) {
-      return new Response(WEB_UI_HTML, {
+      return new Response(request.method === 'HEAD' ? null : WEB_UI_HTML, {
         status: 200,
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'public, max-age=60',
           'X-Content-Type-Options': 'nosniff',
           'Referrer-Policy': 'no-referrer',
+          'X-Frame-Options': 'DENY',
         },
       });
     }

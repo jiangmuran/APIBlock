@@ -27,9 +27,12 @@
 
 ## Web Console & In-Game 3D Block Appearance
 
-The embedded Web Console features adaptive Light (Ceramic Studio) and Dark (Titanium Pro) themes, a drag-to-orbit 3D perspective block visualizer, live Voxel Raycast Camera, and interactive 3D Y-slice scanner (visit `/?demo=1` for an instant interactive preview).
+The Web Console pairs a drag-to-orbit 3D block with one 15-step signal bar per face; drag a bar to set its strength. Red means output, blue means input. Below are a one-minute signal trace, surroundings, voxel camera, layer scanner, and ready-to-run code. It has light, dark, and system themes, works on phones, and its interface is in Chinese. Visit `/?demo=1` for an offline demo.
 
-![APIBlock Web Console Preview](docs/assets/webui-preview.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/webui-dark.png">
+  <img alt="APIBlock Web Console" src="docs/assets/webui-light.png">
+</picture>
 
 In-game on MC `1.19.4+` (including `26.x+`), zero resource packs or client mods are required: non-persistent `BlockDisplay` primitives render 3-axis tier-matched chassis trim bands, dynamic 0–15 glowing face emitter cores, and a close-range durability badge:
 
@@ -92,7 +95,7 @@ APIBlock ships with **two transport modes** out of the box—either standalone o
 
 ### Core 3x3 Crafting Recipes (All Yield x2)
 
-> Recipes can be toggled in `config.yml`. Any tier supports shapeless mode conversion: **`Output + Observer <-> Input + Redstone Torch`**.
+> Recipes can be toggled in `config.yml`. Blocks at full durability support shapeless mode conversion within a tier: **`Output + Observer <-> Input + Redstone Torch`**; repair worn blocks first. Apart from conversion, an APIBlock cannot be used in vanilla crafting, smelting, or as fuel, so it cannot be turned back into valuable materials.
 
 | Tier | Output Recipe (3x3 -> x2) | Input Recipe (3x3 -> x2) |
 |---|---|---|
@@ -122,7 +125,7 @@ APIBlock ships with **two transport modes** out of the box—either standalone o
 |---|---|
 | **Anti-X-Ray Protection** | `/scan` is hard-capped (`radius <= 3`) and masks buried ores & spawners (`hide-buried-ores: true`) as `MASKED_STONE`. The DDA Voxel Camera (`/snapshot`) halts at the first opaque block—strictly line-of-sight only. |
 | **Privacy-Respecting Radar** | Entity radar defaults to `<= 8` blocks, ignores Spectators and Invisible entities, and hides player names by default (`expose-player-names: false`). Adjacent containers report vanilla comparator fill ratios only. |
-| **Budgeted Chunk Loading** | Unlocked at Diamond+ with strict global (`max-global-chunks: 16`) and per-player (`2`) caps, automatic TTL expiry, and immediate emergency release if TPS drops. |
+| **Budgeted Chunk Loading** | Uses plugin chunk tickets, which are never saved to the world and cannot outlive a crash. Unlocked at Diamond+ with strict global (`max-global-chunks: 16`) and per-player (`2`) caps, automatic TTL expiry, and immediate emergency release if TPS drops. |
 | **Zero Bedrock-Lock Exploit** | No owner-only break lock or artificial explosion immunity. Blocks obey authentic vanilla hardness and blast resistance (so cheap Wood blocks cannot be abused as unbreakable walls) while natively honoring land-claim plugins (WorldGuard / GriefPrevention / Towny). Breaking a block immediately revokes its old API URL. |
 | **Multi-Tier Adaptive Rate Limiting** | Cloudflare edge rate limit + per-block (tier-based), per-player, and global token buckets + **TPS-aware dynamic throttling** (linearly scales down below 18.5 TPS and throttles to 15% below 16.0 TPS). |
 

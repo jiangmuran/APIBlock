@@ -24,12 +24,12 @@ export interface TierCapabilities {
 export const FACES: FaceName[] = ['up', 'north', 'east', 'south', 'west', 'down'];
 
 export const FACE_META: Record<FaceName, { label: string; zh: string; axis: string }> = {
-  up: { label: 'UP', zh: '顶部', axis: '+Y' },
-  down: { label: 'DOWN', zh: '底部', axis: '-Y' },
-  north: { label: 'NORTH', zh: '北面', axis: '-Z' },
-  south: { label: 'SOUTH', zh: '南面', axis: '+Z' },
-  east: { label: 'EAST', zh: '东面', axis: '+X' },
-  west: { label: 'WEST', zh: '西面', axis: '-X' },
+  up: { label: 'UP', zh: '上', axis: '+Y' },
+  down: { label: 'DOWN', zh: '下', axis: '−Y' },
+  north: { label: 'NORTH', zh: '北', axis: '−Z' },
+  south: { label: 'SOUTH', zh: '南', axis: '+Z' },
+  east: { label: 'EAST', zh: '东', axis: '+X' },
+  west: { label: 'WEST', zh: '西', axis: '−X' },
 };
 
 export interface BlockInfo {

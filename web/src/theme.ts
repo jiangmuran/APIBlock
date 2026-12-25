@@ -1,63 +1,49 @@
 import { ICONS } from './icons';
 
-export type ThemePreference = 'light' | 'dark' | 'auto';
+type ThemePreference = 'light' | 'dark' | 'auto';
 
 const STORAGE_KEY = 'apiblock_theme';
+const systemLight = window.matchMedia('(prefers-color-scheme: light)');
 
-export function getThemePreference(): ThemePreference {
+function preference(): ThemePreference {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    if (v === 'light' || v === 'dark' || v === 'auto') return v;
+    if (v === 'light' || v === 'dark') return v;
   } catch {
-    // ignore
+    // storage may be blocked
   }
   return 'auto';
 }
 
-export function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
-  if (pref === 'light' || pref === 'dark') return pref;
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+function apply(): void {
+  const pref = preference();
+  document.documentElement.dataset.theme = pref === 'auto' ? (systemLight.matches ? 'light' : 'dark') : pref;
+  document.querySelectorAll<HTMLElement>('[data-theme-option]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.themeOption === pref));
+  });
 }
 
-export function applyTheme(pref: ThemePreference): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, pref);
-  } catch {
-    // ignore
-  }
-  const resolved = resolveTheme(pref);
-  document.documentElement.setAttribute('data-theme', resolved);
-}
-
-export function initThemeWatcher(): void {
-  applyTheme(getThemePreference());
-  const mq = window.matchMedia('(prefers-color-scheme: light)');
-  mq.addEventListener('change', () => {
-    if (getThemePreference() === 'auto') {
-      applyTheme('auto');
+/** Handles every theme switcher on the page, including ones rendered later. */
+export function initTheme(): void {
+  apply();
+  systemLight.addEventListener('change', apply);
+  document.addEventListener('click', (e) => {
+    const option = (e.target as Element).closest<HTMLElement>('[data-theme-option]')?.dataset.themeOption;
+    if (!option) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, option);
+    } catch {
+      // storage may be blocked
     }
+    apply();
   });
 }
 
-export function renderThemeSwitcher(): string {
-  const pref = getThemePreference();
-  return `
-    <div class="seg-control theme-switcher" role="group" aria-label="Appearance">
-      <button type="button" class="seg-btn ${pref === 'light' ? 'active' : ''}" data-set-theme="light" title="浅色模式">${ICONS.sun}</button>
-      <button type="button" class="seg-btn ${pref === 'auto' ? 'active' : ''}" data-set-theme="auto" title="跟随系统">${ICONS.monitor}</button>
-      <button type="button" class="seg-btn ${pref === 'dark' ? 'active' : ''}" data-set-theme="dark" title="深色模式">${ICONS.moon}</button>
-    </div>`;
-}
-
-export function bindThemeSwitcher(root: HTMLElement, onChanged?: () => void): void {
-  root.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const pref = btn.dataset.setTheme as ThemePreference;
-      applyTheme(pref);
-      root.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((b) => {
-        b.classList.toggle('active', b.dataset.setTheme === pref);
-      });
-      onChanged?.();
-    });
-  });
+export function themeSwitcher(): string {
+  const pref = preference();
+  const option = (value: ThemePreference, label: string, icon: string) =>
+    `<button type="button" data-theme-option="${value}" aria-pressed="${pref === value}" aria-label="${label}" title="${label}">${icon}</button>`;
+  return `<div class="segmented icons" role="group" aria-label="外观">
+    ${option('light', '浅色', ICONS.sun)}${option('auto', '跟随系统', ICONS.monitor)}${option('dark', '深色', ICONS.moon)}
+  </div>`;
 }

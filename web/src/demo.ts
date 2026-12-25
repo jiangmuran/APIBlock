@@ -28,7 +28,7 @@ export function createDemoBlock(): BlockInfo {
       chunkLeaseMaxSec: 30,
       repairLabel: '钻石',
     },
-    label: 'Main Base Gate Controller',
+    label: '主基地大门',
     world: 'world',
     x: 142,
     y: 68,

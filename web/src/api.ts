@@ -21,14 +21,23 @@ export async function apiRequest<T = unknown>(
     bodyStr = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
   }
 
-  const res = await fetch(url, {
-    method: options.method ?? 'GET',
-    headers,
-    body: bodyStr,
-  });
-
+  let res: Response;
+  let rawText: string;
+  try {
+    res = await fetch(url, { method: options.method ?? 'GET', headers, body: bodyStr });
+    rawText = await res.text();
+  } catch {
+    // Offline is an ordinary outcome for callers, not an exception each of them has to remember
+    return {
+      status: 0,
+      ok: false,
+      latencyMs: Math.round(performance.now() - start),
+      headers: {},
+      data: { error: '无法连接到服务器' } as T,
+      rawText: '',
+    };
+  }
   const latencyMs = Math.round(performance.now() - start);
-  const rawText = await res.text();
   let data: unknown = rawText;
   try {
     data = rawText ? JSON.parse(rawText) : {};
@@ -49,6 +58,12 @@ export async function apiRequest<T = unknown>(
     data: data as T,
     rawText,
   };
+}
+
+/** Human-readable reason of a failed response. */
+export function errorOf(res: ApiResponse<unknown>): string {
+  const error = (res.data as { error?: unknown } | null)?.error;
+  return typeof error === 'string' && error ? error : `请求失败 (HTTP ${res.status})`;
 }
 
 export function fetchBlock(id: string, token: string): Promise<ApiResponse<BlockInfo>> {
@@ -99,9 +114,8 @@ export function fetchAdminOverview(adminToken: string): Promise<ApiResponse<Admi
 export function adminAction(
   adminToken: string,
   blockId: string,
-  action: 'toggle' | 'zero' | 'regen' | 'repair' | 'delete',
-  extra?: Record<string, unknown>
-): Promise<ApiResponse<Record<string, unknown>>> {
+  action: 'toggle' | 'zero' | 'regen' | 'repair' | 'delete'
+): Promise<ApiResponse<BlockInfo>> {
   if (action === 'delete') {
     return apiRequest(`/api/v1/admin/blocks/${encodeURIComponent(blockId)}`, {
       method: 'DELETE',
@@ -111,7 +125,7 @@ export function adminAction(
   return apiRequest(`/api/v1/admin/blocks/${encodeURIComponent(blockId)}/${action}`, {
     method: 'POST',
     token: adminToken,
-    body: extra ?? {},
+    body: {},
   });
 }
 
@@ -129,7 +143,7 @@ export function fetchSnapshot(
   face: FaceName
 ): Promise<ApiResponse<SnapshotData>> {
   return apiRequest<SnapshotData>(
-    `/api/v1/blocks/${encodeURIComponent(id)}/snapshot?face=${face}&width=40&height=28`,
+    `/api/v1/blocks/${encodeURIComponent(id)}/snapshot?face=${face}`,
     { token }
   );
 }

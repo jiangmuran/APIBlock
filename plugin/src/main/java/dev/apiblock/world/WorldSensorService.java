@@ -2,6 +2,7 @@ package dev.apiblock.world;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.apiblock.api.ApiException;
 import dev.apiblock.model.ApiBlockData;
 import dev.apiblock.model.BlockFaceDir;
 import org.bukkit.Bukkit;
@@ -23,7 +24,9 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Fairness-guarded world sensor & bounded local block scanner for APIBlocks.
@@ -124,6 +127,7 @@ public final class WorldSensorService {
         JsonObject neighbors = new JsonObject();
 
         for (BlockFaceDir dir : BlockFaceDir.ALL) {
+            if (!isLoaded(world, core.getX() + dir.getModX(), core.getZ() + dir.getModZ())) continue;
             Block n = core.getRelative(dir.getBukkitFace());
             int lt = n.getLightLevel();
             int ls = n.getLightFromSky();
@@ -238,6 +242,8 @@ public final class WorldSensorService {
         data.setChunkLoaded(loaded);
         root.addProperty("chunkLoaded", loaded);
         if (!loaded) {
+            root.add("palette", new JsonArray());
+            root.add("blocks", new JsonArray());
             return root;
         }
 
@@ -252,6 +258,7 @@ public final class WorldSensorService {
             for (int dz = -radius; dz <= radius; dz++) {
                 for (int dx = -radius; dx <= radius; dx++) {
                     if (dx == 0 && dy == 0 && dz == 0) continue;
+                    if (!isLoaded(world, ox + dx, oz + dz)) continue;
                     Block b = world.getBlockAt(ox + dx, oy + dy, oz + dz);
                     Material mat = b.getType();
                     if (mat == Material.AIR || mat.name().equals("CAVE_AIR") || mat.name().equals("VOID_AIR")) {
@@ -296,12 +303,18 @@ public final class WorldSensorService {
 
         // If exposed to air on any face, it's legitimately visible anyway!
         for (BlockFaceDir d : BlockFaceDir.ALL) {
+            if (!isLoaded(block.getWorld(), block.getX() + d.getModX(), block.getZ() + d.getModZ())) continue;
             Material adj = block.getRelative(d.getBukkitFace()).getType();
             if (!adj.isOccluding()) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** Touching an unloaded chunk would load it synchronously on the main thread. */
+    private static boolean isLoaded(World world, int x, int z) {
+        return world.isChunkLoaded(x >> 4, z >> 4);
     }
 
     private JsonObject runOnMain(java.util.function.Supplier<JsonObject> supplier) {
@@ -318,17 +331,18 @@ public final class WorldSensorService {
             try {
                 fut.complete(supplier.get());
             } catch (Throwable t) {
-                JsonObject err = new JsonObject();
-                err.addProperty("error", t.getMessage());
-                fut.complete(err);
+                fut.completeExceptionally(t);
             }
         });
         try {
             return fut.get(2500, TimeUnit.MILLISECONDS);
-        } catch (Exception e) {
-            JsonObject err = new JsonObject();
-            err.addProperty("error", "Sensor read timeout");
-            return err;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException(503, "Server is shutting down");
+        } catch (TimeoutException e) {
+            throw new ApiException(504, "Server main thread did not respond in time");
+        } catch (ExecutionException e) {
+            throw new IllegalStateException("World read failed", e.getCause());
         }
     }
 }

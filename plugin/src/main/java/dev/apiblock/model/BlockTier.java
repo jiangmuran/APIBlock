@@ -204,13 +204,18 @@ public enum BlockTier {
         return c;
     }
 
+    /** Lenient lookup for stored data: anything unknown is treated as IRON. */
     public static BlockTier fromString(String raw) {
-        if (raw == null || raw.trim().isEmpty()) return IRON;
+        return fromString(raw, IRON);
+    }
+
+    public static BlockTier fromString(String raw, BlockTier fallback) {
+        if (raw == null || raw.trim().isEmpty()) return fallback;
         String u = raw.trim().toUpperCase();
         if ("STAR".equals(u) || "NETHER_STAR".equals(u) || "NETHERSTAR".equals(u)) return ETERNAL;
         for (BlockTier t : ALL) {
             if (t.name().equals(u)) return t;
         }
-        return IRON;
+        return fallback;
     }
 }

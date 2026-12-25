@@ -4,12 +4,15 @@ import com.google.gson.JsonObject;
 
 import java.util.Arrays;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Thread-safe domain model representing a placed APIBlock in the Minecraft world,
  * including its progression tier, durability, and live 6-face signal state.
  */
 public final class ApiBlockData {
+
+    private static final int MAX_LABEL_LENGTH = 48;
 
     private final String id;
     private volatile String token;
@@ -29,7 +32,7 @@ public final class ApiBlockData {
     private final int[] facePowers = new int[6];
     private final long createdAt;
     private volatile long lastApiCallAt;
-    private volatile long totalCalls;
+    private final AtomicLong totalCalls;
 
     public ApiBlockData(
             String id,
@@ -89,7 +92,7 @@ public final class ApiBlockData {
         this.enabled = enabled;
         this.createdAt = createdAt;
         this.lastApiCallAt = lastApiCallAt;
-        this.totalCalls = totalCalls;
+        this.totalCalls = new AtomicLong(totalCalls);
         if (initialPowers != null && initialPowers.length == 6) {
             synchronized (facePowers) {
                 for (int i = 0; i < 6; i++) {
@@ -101,6 +104,16 @@ public final class ApiBlockData {
 
     public static int clampPower(int power) {
         return Math.max(0, Math.min(15, power));
+    }
+
+    /**
+     * Labels are shown in chat, holograms and action bars, so formatting codes and line breaks
+     * are stripped: a label must not be able to forge other text.
+     */
+    public static String sanitizeLabel(String raw, String fallback) {
+        String clean = raw == null ? "" : raw.replaceAll("\u00a7.?", "").replaceAll("\\p{Cntrl}+", " ").trim();
+        if (clean.length() > MAX_LABEL_LENGTH) clean = clean.substring(0, MAX_LABEL_LENGTH).trim();
+        return clean.isEmpty() ? fallback : clean;
     }
 
     public String getId() { return id; }
@@ -127,7 +140,7 @@ public final class ApiBlockData {
     public void setChunkLeaseUntil(long chunkLeaseUntil) { this.chunkLeaseUntil = chunkLeaseUntil; }
     public long getCreatedAt() { return createdAt; }
     public long getLastApiCallAt() { return lastApiCallAt; }
-    public long getTotalCalls() { return totalCalls; }
+    public long getTotalCalls() { return totalCalls.get(); }
 
     public synchronized long getDurability() {
         return durability;
@@ -180,7 +193,7 @@ public final class ApiBlockData {
 
     public void recordApiCall() {
         this.lastApiCallAt = System.currentTimeMillis();
-        this.totalCalls++;
+        this.totalCalls.incrementAndGet();
     }
 
     public int getFacePower(BlockFaceDir dir) {
@@ -267,7 +280,7 @@ public final class ApiBlockData {
         obj.add("faces", faces);
         obj.addProperty("createdAt", createdAt);
         obj.addProperty("lastApiCallAt", lastApiCallAt);
-        obj.addProperty("totalCalls", totalCalls);
+        obj.addProperty("totalCalls", totalCalls.get());
         obj.addProperty("serverTps", Math.round(serverTps * 10.0) / 10.0);
         if (transport != null) {
             obj.addProperty("transport", transport);

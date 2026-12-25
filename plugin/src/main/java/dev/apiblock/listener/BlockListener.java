@@ -2,11 +2,11 @@ package dev.apiblock.listener;
 
 import dev.apiblock.api.EventHub;
 import dev.apiblock.crafting.ItemFactory;
+import dev.apiblock.lifecycle.BlockLifecycle;
 import dev.apiblock.model.ApiBlockData;
 import dev.apiblock.model.BlockFaceDir;
 import dev.apiblock.model.BlockMode;
 import dev.apiblock.model.BlockTier;
-import dev.apiblock.ratelimit.RateLimiter;
 import dev.apiblock.redstone.RedstoneEngine;
 import dev.apiblock.storage.BlockRepository;
 import dev.apiblock.transport.TransportManager;
@@ -19,21 +19,25 @@ import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPhysicsEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.BlockRedstoneEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
@@ -54,7 +58,7 @@ public final class BlockListener implements Listener {
     private final ItemFactory itemFactory;
     private final BlockVisualManager visualManager;
     private final TransportManager transportManager;
-    private final RateLimiter rateLimiter;
+    private final BlockLifecycle lifecycle;
     private final EventHub eventHub;
     private volatile int maxBlocksPerPlayer;
     private volatile boolean allowPistonMove = true;
@@ -66,7 +70,7 @@ public final class BlockListener implements Listener {
             ItemFactory itemFactory,
             BlockVisualManager visualManager,
             TransportManager transportManager,
-            RateLimiter rateLimiter,
+            BlockLifecycle lifecycle,
             EventHub eventHub,
             int maxBlocksPerPlayer
     ) {
@@ -76,7 +80,7 @@ public final class BlockListener implements Listener {
         this.itemFactory = itemFactory;
         this.visualManager = visualManager;
         this.transportManager = transportManager;
-        this.rateLimiter = rateLimiter;
+        this.lifecycle = lifecycle;
         this.eventHub = eventHub;
         this.maxBlocksPerPlayer = maxBlocksPerPlayer;
     }
@@ -89,32 +93,40 @@ public final class BlockListener implements Listener {
         this.allowPistonMove = allowPistonMove;
     }
 
+    // Every change follows the same two steps: veto early if we must, but only commit at MONITOR,
+    // once protection plugins had their say. Committing earlier would leave registry and world out of step.
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void checkBlockPlace(BlockPlaceEvent event) {
+        if (!itemFactory.isApiBlock(event.getItemInHand())) return;
+        Player player = event.getPlayer();
+        if (!player.hasPermission("apiblock.use")) {
+            event.setCancelled(true);
+            player.sendMessage(ChatColor.RED + "你没有使用 APIBlock 的权限。");
+            return;
+        }
+        int owned = repository.countByOwner(player.getUniqueId());
+        if (owned >= maxBlocksPerPlayer && !player.hasPermission("apiblock.bypass.limit")) {
+            event.setCancelled(true);
+            player.sendMessage(ChatColor.RED + "你已达到 APIBlock 放置上限 (" + owned + "/" + maxBlocksPerPlayer + ")。");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
         Player player = event.getPlayer();
         ItemStack hand = event.getItemInHand();
         Block placed = event.getBlockPlaced();
+
+        // Something could be placed here, so whatever was registered at this spot is long gone
+        ApiBlockData stale = at(placed);
+        if (stale != null) lifecycle.unregister(stale);
 
         BlockMode mode = itemFactory.readBlockMode(hand);
         if (mode == null) {
             // Regular block placed (e.g. redstone dust or lever) next to an existing APIBlock
             redstoneEngine.handleAdjacentBlockPlaced(placed);
             return;
-        }
-
-        if (!player.hasPermission("apiblock.use")) {
-            event.setCancelled(true);
-            player.sendMessage(ChatColor.RED + "你没有使用 APIBlock 的权限。");
-            return;
-        }
-
-        if (!player.hasPermission("apiblock.bypass.limit")) {
-            int currentCount = repository.countByOwner(player.getUniqueId());
-            if (currentCount >= maxBlocksPerPlayer) {
-                event.setCancelled(true);
-                player.sendMessage(ChatColor.RED + "你已达到 APIBlock 放置上限 (" + currentCount + "/" + maxBlocksPerPlayer + ")。");
-                return;
-            }
         }
 
         BlockTier tier = itemFactory.readBlockTier(hand);
@@ -157,25 +169,39 @@ public final class BlockListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void suppressVanillaDrops(BlockBreakEvent event) {
+        if (at(event.getBlock()) != null) event.setDropItems(false);
+    }
+
+    // No owner-only break lock (it would double as cheap bedrock); claim plugins are honored instead.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
-        Block block = event.getBlock();
-        ApiBlockData data = repository.getAt(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
-        if (data == null) return;
-
-        // No owner-only break lock (prevents cheap bedrock griefing); honors claim plugins via ignoreCancelled=true.
-        destroyRegisteredBlock(data);
-
+        ApiBlockData data = at(event.getBlock());
+        if (data == null || !lifecycle.unregister(data)) return;
         Player player = event.getPlayer();
-        // Drop the custom APIBlock item in Survival/Adventure preserving tier & remaining durability
         if (player.getGameMode() != GameMode.CREATIVE) {
-            event.setDropItems(false);
-            block.getWorld().dropItemNaturally(
-                    block.getLocation().add(0.5, 0.5, 0.5),
-                    itemFactory.createBlockItem(data.getMode(), data.getTier(), 1, data.getDurability())
-            );
+            dropItem(event.getBlock(), data);
         }
-
         player.sendMessage(ChatColor.GRAY + "已拆除 APIBlock " + ChatColor.WHITE + data.getId() + ChatColor.GRAY + "，对应 API 链接已自动失效。");
+    }
+
+    /** Wooden tiers are flammable; a burnt block leaves nothing behind. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockBurn(BlockBurnEvent event) {
+        ApiBlockData data = at(event.getBlock());
+        if (data != null) lifecycle.unregister(data);
+    }
+
+    /** Withers and similar mobs break blocks through this event and would drop the bare base block. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEntityChangeBlock(EntityChangeBlockEvent event) {
+        ApiBlockData data = at(event.getBlock());
+        if (data == null) return;
+        event.setCancelled(true);
+        if (lifecycle.unregister(data)) {
+            event.getBlock().setType(Material.AIR);
+            dropItem(event.getBlock(), data);
+        }
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
@@ -185,7 +211,7 @@ public final class BlockListener implements Listener {
         Block clicked = event.getClickedBlock();
         if (clicked == null) return;
 
-        ApiBlockData data = repository.getAt(clicked.getWorld().getName(), clicked.getX(), clicked.getY(), clicked.getZ());
+        ApiBlockData data = at(clicked);
         if (data == null) return;
 
         Player player = event.getPlayer();
@@ -220,8 +246,9 @@ public final class BlockListener implements Listener {
             return;
         }
 
-        // Allow players sneaking with a block in hand (e.g. placing redstone dust/lever onto the APIBlock)
-        if (player.isSneaking() && hand != null && hand.getType().isBlock()) {
+        // Sneaking with anything in hand means "use that item on this block", as in vanilla. Checking
+        // Material.isBlock() here would refuse redstone dust, which is an item, not a block.
+        if (player.isSneaking() && hand != null) {
             return;
         }
 
@@ -250,35 +277,40 @@ public final class BlockListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onPistonExtend(BlockPistonExtendEvent event) {
-        handlePistonMove(event.getBlocks(), event.getDirection(), event);
+    public void checkPistonExtend(BlockPistonExtendEvent event) {
+        if (!canMove(event.getBlocks())) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onPistonRetract(BlockPistonRetractEvent event) {
-        handlePistonMove(event.getBlocks(), event.getDirection(), event);
+    public void checkPistonRetract(BlockPistonRetractEvent event) {
+        if (!canMove(event.getBlocks())) event.setCancelled(true);
     }
 
-    private void handlePistonMove(List<Block> movedBlocks, BlockFace direction, org.bukkit.event.Cancellable event) {
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent event) {
+        followPiston(event.getBlocks(), event.getDirection());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent event) {
+        followPiston(event.getBlocks(), event.getDirection());
+    }
+
+    private boolean canMove(List<Block> movedBlocks) {
+        for (Block b : movedBlocks) {
+            ApiBlockData data = at(b);
+            if (data != null && (!allowPistonMove || !data.getTier().supportsPistonMove())) return false;
+        }
+        return true;
+    }
+
+    private void followPiston(List<Block> movedBlocks, BlockFace direction) {
         List<ApiBlockData> affected = new ArrayList<>();
         for (Block b : movedBlocks) {
-            ApiBlockData data = repository.getAt(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
-            if (data != null) {
-                affected.add(data);
-            }
+            ApiBlockData data = at(b);
+            if (data != null) affected.add(data);
         }
         if (affected.isEmpty()) return;
-
-        if (!allowPistonMove) {
-            event.setCancelled(true);
-            return;
-        }
-        for (ApiBlockData data : affected) {
-            if (!data.getTier().supportsPistonMove()) {
-                event.setCancelled(true);
-                return;
-            }
-        }
 
         // Record old & target coordinates before mutating so adjacent pushed APIBlocks never clobber each other
         int[][] oldCoords = new int[affected.size()][3];
@@ -316,12 +348,22 @@ public final class BlockListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
-        cleanupExplodedBlocks(event.blockList());
+        if (destroysBlocks(event)) cleanupExplodedBlocks(event.blockList());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
-        cleanupExplodedBlocks(event.blockList());
+        if (destroysBlocks(event)) cleanupExplodedBlocks(event.blockList());
+    }
+
+    /** Since MC 1.21 wind charges also fire explode events, but only flip levers and doors. */
+    private static boolean destroysBlocks(Event event) {
+        try {
+            String result = String.valueOf(event.getClass().getMethod("getExplosionResult").invoke(event));
+            return result.startsWith("DESTROY");
+        } catch (ReflectiveOperationException e) {
+            return true; // older API: these events only ever meant destruction
+        }
     }
 
     @EventHandler
@@ -334,12 +376,16 @@ public final class BlockListener implements Listener {
         redstoneEngine.onChunkUnload(event.getChunk());
     }
 
-    private void destroyRegisteredBlock(ApiBlockData data) {
-        repository.removeById(data.getId());
-        rateLimiter.evictBlock(data.getId());
-        redstoneEngine.zeroAndDisconnectBlock(data);
-        visualManager.removeVisual(data.getId());
-        eventHub.publishDeleted(data.getId());
+    private ApiBlockData at(Block block) {
+        return repository.getAt(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+    }
+
+    /** Drops the APIBlock item, preserving tier and remaining durability. */
+    private void dropItem(Block block, ApiBlockData data) {
+        block.getWorld().dropItemNaturally(
+                block.getLocation().add(0.5, 0.5, 0.5),
+                itemFactory.createBlockItem(data.getMode(), data.getTier(), 1, data.getDurability())
+        );
     }
 
     /**
@@ -350,15 +396,11 @@ public final class BlockListener implements Listener {
         Iterator<Block> it = blocks.iterator();
         while (it.hasNext()) {
             Block b = it.next();
-            ApiBlockData data = repository.getAt(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
-            if (data != null) {
-                destroyRegisteredBlock(data);
+            ApiBlockData data = at(b);
+            if (data != null && lifecycle.unregister(data)) {
                 it.remove();
-                b.setType(org.bukkit.Material.AIR);
-                b.getWorld().dropItemNaturally(
-                        b.getLocation().add(0.5, 0.5, 0.5),
-                        itemFactory.createBlockItem(data.getMode(), data.getTier(), 1, data.getDurability())
-                );
+                b.setType(Material.AIR);
+                dropItem(b, data);
             }
         }
     }

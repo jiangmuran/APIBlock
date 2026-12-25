@@ -103,6 +103,10 @@ public final class ItemFactory {
         return stack;
     }
 
+    public boolean isApiBlock(ItemStack item) {
+        return readBlockMode(item) != null;
+    }
+
     public BlockMode readBlockMode(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
         ItemMeta meta = item.getItemMeta();

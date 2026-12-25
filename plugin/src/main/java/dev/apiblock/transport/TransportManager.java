@@ -107,11 +107,18 @@ public final class TransportManager {
             if (wsUrl == null || wsUrl.isEmpty()) {
                 logger.warning("transport.worker.enabled is true, but public-url/tunnel-url is empty!");
             } else {
-                workerClient = new WorkerTunnelClient(
-                        wsUrl, secret, initReconnect, maxReconnect,
-                        router, eventHub, serverVersion, pluginVersion, tpsTracker, logger
-                );
-                workerClient.start();
+                if (secret.isEmpty() || secret.startsWith("change-me")) {
+                    logger.warning("transport.worker.secret is still the default value; set your own long random secret.");
+                }
+                try {
+                    workerClient = new WorkerTunnelClient(
+                            wsUrl, secret, initReconnect, maxReconnect,
+                            router, eventHub, serverVersion, pluginVersion, tpsTracker, logger
+                    );
+                    workerClient.start();
+                } catch (IllegalArgumentException e) {
+                    logger.severe("Invalid Cloudflare Worker URL '" + wsUrl + "': " + e.getMessage());
+                }
             }
         }
     }

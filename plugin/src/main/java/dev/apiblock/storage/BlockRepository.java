@@ -48,6 +48,8 @@ public final class BlockRepository {
     private final ConcurrentHashMap<String, ConcurrentHashMap<Long, Set<ApiBlockData>>> byWorldChunk = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Set<String>> byOwner = new ConcurrentHashMap<>();
 
+    /** False once a damaged file could not be backed up: overwriting it would destroy the only copy. */
+    private volatile boolean writable = true;
     private final AtomicBoolean dirty = new AtomicBoolean(false);
     private final ScheduledExecutorService ioExecutor;
 
@@ -94,7 +96,7 @@ public final class BlockRepository {
         return diff == 0;
     }
 
-    public void register(ApiBlockData data) {
+    public synchronized void register(ApiBlockData data) {
         byId.put(data.getId(), data);
         byBlockKey.put(data.getBlockKey(), data);
         byWorldChunk
@@ -105,10 +107,10 @@ public final class BlockRepository {
         markDirty();
     }
 
-    public ApiBlockData removeById(String id) {
+    public synchronized ApiBlockData removeById(String id) {
         ApiBlockData removed = byId.remove(id);
         if (removed == null) return null;
-        byBlockKey.remove(removed.getBlockKey());
+        byBlockKey.remove(removed.getBlockKey(), removed);
 
         ConcurrentHashMap<Long, Set<ApiBlockData>> chunkMap = byWorldChunk.get(removed.getWorld());
         if (chunkMap != null) {
@@ -134,7 +136,7 @@ public final class BlockRepository {
      */
     public synchronized void moveBlock(ApiBlockData data, int newX, int newY, int newZ) {
         if (data == null) return;
-        byBlockKey.remove(data.getBlockKey());
+        byBlockKey.remove(data.getBlockKey(), data);
 
         ConcurrentHashMap<Long, Set<ApiBlockData>> chunkMap = byWorldChunk.get(data.getWorld());
         long oldChunkKey = packChunkKey(data.getChunkX(), data.getChunkZ());
@@ -212,58 +214,79 @@ public final class BlockRepository {
         dirty.set(true);
     }
 
+    /**
+     * Restores all blocks. One unreadable entry never costs the others, and whenever anything could not
+     * be read the original file is copied aside first, because the next save replaces it.
+     */
     public void load() {
         if (!storageFile.exists()) return;
+        int loaded = 0;
+        int failed = 0;
         try {
             String raw = new String(Files.readAllBytes(storageFile.toPath()), StandardCharsets.UTF_8);
-            JsonElement parsed = new JsonParser().parse(raw);
-            if (!parsed.isJsonArray()) return;
-            JsonArray arr = parsed.getAsJsonArray();
-            int loaded = 0;
-            for (JsonElement el : arr) {
-                if (!el.isJsonObject()) continue;
-                JsonObject obj = el.getAsJsonObject();
-                String id = obj.get("id").getAsString();
-                String token = obj.get("token").getAsString();
-                BlockMode mode = BlockMode.fromString(obj.get("mode").getAsString());
-                if (mode == null) continue;
-                BlockTier tier = obj.has("tier") ? BlockTier.fromString(obj.get("tier").getAsString()) : BlockTier.IRON;
-                long durability = obj.has("durability") ? obj.get("durability").getAsLong() : tier.getMaxDurability();
-                String world = obj.get("world").getAsString();
-                int x = obj.get("x").getAsInt();
-                int y = obj.get("y").getAsInt();
-                int z = obj.get("z").getAsInt();
-                UUID ownerUuid = UUID.fromString(obj.get("ownerUuid").getAsString());
-                String ownerName = obj.has("ownerName") ? obj.get("ownerName").getAsString() : "Unknown";
-                String label = obj.has("label") ? obj.get("label").getAsString() : id;
-                boolean enabled = !obj.has("enabled") || obj.get("enabled").getAsBoolean();
-                long createdAt = obj.has("createdAt") ? obj.get("createdAt").getAsLong() : System.currentTimeMillis();
-                long lastApiCallAt = obj.has("lastApiCallAt") ? obj.get("lastApiCallAt").getAsLong() : 0L;
-                long totalCalls = obj.has("totalCalls") ? obj.get("totalCalls").getAsLong() : 0L;
-
-                int[] powers = new int[6];
-                if (obj.has("faces") && obj.get("faces").isJsonObject()) {
-                    JsonObject fObj = obj.getAsJsonObject("faces");
-                    for (BlockFaceDir dir : BlockFaceDir.ALL) {
-                        if (fObj.has(dir.getApiName())) {
-                            powers[dir.getIndex()] = fObj.get(dir.getApiName()).getAsInt();
-                        }
-                    }
+            for (JsonElement el : new JsonParser().parse(raw).getAsJsonArray()) {
+                try {
+                    register(parseBlock(el.getAsJsonObject()));
+                    loaded++;
+                } catch (RuntimeException e) {
+                    failed++;
+                    logger.warning("Skipped an unreadable entry in blocks.json: " + e);
                 }
-
-                ApiBlockData data = new ApiBlockData(
-                        id, token, mode, tier, durability, world, x, y, z,
-                        ownerUuid, ownerName, label, enabled, powers,
-                        createdAt, lastApiCallAt, totalCalls
-                );
-                register(data);
-                loaded++;
             }
-            dirty.set(false);
-            logger.info("Loaded " + loaded + " APIBlock(s) from blocks.json.");
-        } catch (Exception e) {
-            logger.severe("Failed to load blocks.json: " + e.getMessage());
+        } catch (IOException | RuntimeException e) {
+            failed++;
+            logger.severe("blocks.json is not readable: " + e);
         }
+        if (failed > 0) backupDamagedFile();
+        dirty.set(false);
+        logger.info("Loaded " + loaded + " APIBlock(s) from blocks.json.");
+    }
+
+    private void backupDamagedFile() {
+        File backup = new File(storageFile.getParentFile(), "blocks.damaged-" + System.currentTimeMillis() + ".json");
+        try {
+            Files.copy(storageFile.toPath(), backup.toPath());
+            logger.severe("The original blocks.json was kept as " + backup.getName() + " for manual recovery.");
+        } catch (IOException e) {
+            writable = false;
+            throw new IllegalStateException("blocks.json is damaged and could not be backed up; refusing to overwrite it", e);
+        }
+    }
+
+    private static ApiBlockData parseBlock(JsonObject obj) {
+        String id = obj.get("id").getAsString();
+        String token = obj.get("token").getAsString();
+        BlockMode mode = BlockMode.fromString(obj.get("mode").getAsString());
+        if (mode == null) throw new IllegalArgumentException("unknown mode");
+        BlockTier tier = obj.has("tier") ? BlockTier.fromString(obj.get("tier").getAsString()) : BlockTier.IRON;
+        long durability = obj.has("durability") ? obj.get("durability").getAsLong() : tier.getMaxDurability();
+        String world = obj.get("world").getAsString();
+        int x = obj.get("x").getAsInt();
+        int y = obj.get("y").getAsInt();
+        int z = obj.get("z").getAsInt();
+        UUID ownerUuid = UUID.fromString(obj.get("ownerUuid").getAsString());
+        String ownerName = obj.has("ownerName") ? obj.get("ownerName").getAsString() : "Unknown";
+        String label = obj.has("label") ? obj.get("label").getAsString() : id;
+        boolean enabled = !obj.has("enabled") || obj.get("enabled").getAsBoolean();
+        long createdAt = obj.has("createdAt") ? obj.get("createdAt").getAsLong() : System.currentTimeMillis();
+        long lastApiCallAt = obj.has("lastApiCallAt") ? obj.get("lastApiCallAt").getAsLong() : 0L;
+        long totalCalls = obj.has("totalCalls") ? obj.get("totalCalls").getAsLong() : 0L;
+
+        int[] powers = new int[6];
+        if (obj.has("faces") && obj.get("faces").isJsonObject()) {
+            JsonObject fObj = obj.getAsJsonObject("faces");
+            for (BlockFaceDir dir : BlockFaceDir.ALL) {
+                if (fObj.has(dir.getApiName())) {
+                    powers[dir.getIndex()] = fObj.get(dir.getApiName()).getAsInt();
+                }
+            }
+        }
+
+        return new ApiBlockData(
+                id, token, mode, tier, durability, world, x, y, z,
+                ownerUuid, ownerName, label, enabled, powers,
+                createdAt, lastApiCallAt, totalCalls
+        );
     }
 
     public void flushIfDirty() {
@@ -272,6 +295,7 @@ public final class BlockRepository {
     }
 
     public synchronized void saveNow() {
+        if (!writable) return;
         try {
             File parent = storageFile.getParentFile();
             if (parent != null && !parent.exists()) {
@@ -283,7 +307,7 @@ public final class BlockRepository {
             }
             File tmp = new File(storageFile.getAbsolutePath() + ".tmp");
             Files.write(tmp.toPath(), GSON.toJson(arr).getBytes(StandardCharsets.UTF_8));
-            Files.move(tmp.toPath(), storageFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(tmp.toPath(), storageFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
             logger.severe("Failed to save blocks.json: " + e.getMessage());
             dirty.set(true);

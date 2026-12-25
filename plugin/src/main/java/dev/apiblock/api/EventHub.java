@@ -15,8 +15,19 @@ import java.util.concurrent.CopyOnWriteArraySet;
  */
 public final class EventHub {
 
+    public static final String STATE = "state";
+    public static final String DELETED = "deleted";
+    /** The block's key was rotated: streams authorized with the old key must end. */
+    public static final String REVOKED = "revoked";
+
     public interface Listener {
+        /** Called on the publishing thread, often the server main thread. Must never block. */
         void onBlockEvent(String eventType, String blockId, String jsonPayload);
+
+        /** False for internal relays that are not a user-facing live stream. */
+        default boolean isLiveStream() {
+            return true;
+        }
     }
 
     private final TpsTracker tpsTracker;
@@ -36,17 +47,18 @@ public final class EventHub {
     }
 
     public void addBlockListener(String blockId, Listener listener) {
-        blockListeners.computeIfAbsent(blockId, k -> new CopyOnWriteArraySet<>()).add(listener);
+        blockListeners.compute(blockId, (id, set) -> {
+            Set<Listener> target = set != null ? set : new CopyOnWriteArraySet<>();
+            target.add(listener);
+            return target;
+        });
     }
 
     public void removeBlockListener(String blockId, Listener listener) {
-        Set<Listener> set = blockListeners.get(blockId);
-        if (set != null) {
+        blockListeners.computeIfPresent(blockId, (id, set) -> {
             set.remove(listener);
-            if (set.isEmpty()) {
-                blockListeners.remove(blockId, set);
-            }
-        }
+            return set.isEmpty() ? null : set;
+        });
     }
 
     public int countActiveStreams() {
@@ -54,18 +66,30 @@ public final class EventHub {
         for (Set<Listener> set : blockListeners.values()) {
             count += set.size();
         }
-        return count + globalListeners.size();
+        for (Listener l : globalListeners) {
+            if (l.isLiveStream()) count++;
+        }
+        return count;
     }
 
     public void publishState(ApiBlockData block) {
+        if (globalListeners.isEmpty() && !blockListeners.containsKey(block.getId())) return;
         String payload = block.toApiJson(false, tpsTracker.getTps(), null).toString();
-        dispatch("state", block.getId(), payload);
+        dispatch(STATE, block.getId(), payload);
     }
 
     public void publishDeleted(String blockId) {
+        publishEnd(DELETED, blockId);
+    }
+
+    public void publishRevoked(String blockId) {
+        publishEnd(REVOKED, blockId);
+    }
+
+    private void publishEnd(String eventType, String blockId) {
         JsonObject obj = new JsonObject();
         obj.addProperty("id", blockId);
-        dispatch("deleted", blockId, obj.toString());
+        dispatch(eventType, blockId, obj.toString());
     }
 
     private void dispatch(String eventType, String blockId, String jsonPayload) {

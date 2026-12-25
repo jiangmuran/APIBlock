@@ -8,19 +8,24 @@ import dev.apiblock.storage.BlockRepository;
 import dev.apiblock.visual.BlockVisualManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.AnaloguePowerable;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.Openable;
 import org.bukkit.block.data.type.NoteBlock;
+import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockRedstoneEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -50,9 +55,11 @@ public final class RedstoneEngine {
     // Coalesced pending Input scans: set of blockIds
     private final Set<String> pendingInputScans = ConcurrentHashMap.newKeySet();
 
-    // Pulse cancellation tokens: "blockId:faceIdx" -> monotonic generation
-    private final ConcurrentHashMap<String, Long> pulseGenerations = new ConcurrentHashMap<>();
+    // Running pulses: "blockId:faceIdx" -> generation of the write that started it
+    private final ConcurrentHashMap<String, Long> activePulses = new ConcurrentHashMap<>();
     private final AtomicLong generationSeq = new AtomicLong();
+
+    private static final double NOTE_RANGE = 48.0;
 
     private long tickCounter = 0;
 
@@ -86,38 +93,59 @@ public final class RedstoneEngine {
     }
 
     /**
-     * Applies an Output face value and optionally schedules an automatic turn-off pulse.
+     * Applies one or more Output faces as a single change (one live event, whatever the face count) and
+     * optionally schedules an automatic turn-off pulse. Callable from any thread.
      */
-    public void setOutputPower(ApiBlockData data, BlockFaceDir dir, int power, long durationMs) {
-        if (data == null || data.getMode() != BlockMode.OUTPUT) return;
-        int clamped = ApiBlockData.clampPower(power);
-        String pulseKey = data.getId() + ":" + dir.getIndex();
-        long gen = generationSeq.incrementAndGet();
-        pulseGenerations.put(pulseKey, gen);
+    public void setOutputPowers(ApiBlockData data, Map<BlockFaceDir, Integer> powers, long durationMs) {
+        if (data.getMode() != BlockMode.OUTPUT) return;
+        long generation = generationSeq.incrementAndGet();
+        List<BlockFaceDir> pulsed = new ArrayList<>();
+        for (Map.Entry<BlockFaceDir, Integer> entry : powers.entrySet()) {
+            BlockFaceDir dir = entry.getKey();
+            // Any newer write supersedes a pulse still running on that face
+            if (durationMs > 0 && entry.getValue() > 0) {
+                activePulses.put(pulseKey(data, dir), generation);
+                pulsed.add(dir);
+            } else {
+                activePulses.remove(pulseKey(data, dir));
+            }
+            data.setFacePower(dir, entry.getValue());
+            queueOutputFace(data, dir);
+        }
+        repository.markDirty();
+        eventHub.publishState(data);
 
-        boolean changed = data.setFacePower(dir, clamped);
-        queueOutputFace(data, dir);
-        if (changed) {
+        if (!pulsed.isEmpty()) {
+            long ticks = Math.max(1L, Math.round(Math.min(durationMs, maxPulseDurationMs) / 50.0));
+            Bukkit.getScheduler().runTaskLater(plugin, () -> endPulse(data, pulsed, generation), ticks);
+        }
+    }
+
+    private void endPulse(ApiBlockData data, List<BlockFaceDir> faces, long generation) {
+        boolean changed = false;
+        for (BlockFaceDir dir : faces) {
+            if (activePulses.remove(pulseKey(data, dir), generation) && data.setFacePower(dir, 0)) {
+                queueOutputFace(data, dir);
+                changed = true;
+            }
+        }
+        if (changed && repository.getById(data.getId()) != null) {
             repository.markDirty();
             eventHub.publishState(data);
         }
+    }
 
-        if (durationMs > 0 && clamped > 0) {
-            long boundedMs = Math.min(durationMs, maxPulseDurationMs);
-            long ticks = Math.max(1L, Math.round(boundedMs / 50.0));
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                Long currentGen = pulseGenerations.get(pulseKey);
-                if (currentGen == null || currentGen != gen) {
-                    return; // superseded by a newer API call
-                }
-                if (repository.getById(data.getId()) == null) return;
-                if (data.setFacePower(dir, 0)) {
-                    queueOutputFace(data, dir);
-                    repository.markDirty();
-                    eventHub.publishState(data);
-                }
-            }, ticks);
+    /** Ends running pulses before shutdown; otherwise a pulse cut off by a restart would be saved as "on" forever. */
+    public void settlePulses() {
+        for (ApiBlockData data : repository.listAll()) {
+            for (BlockFaceDir dir : BlockFaceDir.ALL) {
+                if (activePulses.remove(pulseKey(data, dir)) != null) data.setFacePower(dir, 0);
+            }
         }
+    }
+
+    private static String pulseKey(ApiBlockData data, BlockFaceDir dir) {
+        return data.getId() + ":" + dir.getIndex();
     }
 
     /**
@@ -176,6 +204,7 @@ public final class RedstoneEngine {
     }
 
     private void applySingleFaceOutput(Block core, ApiBlockData data, BlockFaceDir dir) {
+        if (!isNeighborLoaded(core, dir)) return;
         int targetPower = (data.isEnabled() && !data.isDepleted()) ? data.getFacePower(dir) : 0;
         Block neighbor = core.getRelative(dir.getBukkitFace());
         Material type = neighbor.getType();
@@ -191,36 +220,56 @@ public final class RedstoneEngine {
             return;
         }
 
-        // 2. Direct-touch Redstone Lamp
+        boolean on = targetPower > 0;
+
+        // 2. Direct-touch Note Block: plays once per rising edge, then re-arms
+        if (type == Material.NOTE_BLOCK && bd instanceof NoteBlock) {
+            NoteBlock note = (NoteBlock) bd;
+            if (note.isPowered() != on) {
+                note.setPowered(on);
+                neighbor.setBlockData(note, true);
+                if (on) playNote(neighbor, note);
+            }
+            return;
+        }
+
+        // Another circuit is still driving this component: leave it alone when our own signal is off
+        if (!on && neighbor.isBlockIndirectlyPowered()) return;
+
+        // 3. Direct-touch Redstone Lamp
         if (type == Material.REDSTONE_LAMP && bd instanceof Lightable) {
             Lightable lamp = (Lightable) bd;
-            boolean shouldLit = targetPower > 0;
-            if (lamp.isLit() != shouldLit) {
-                lamp.setLit(shouldLit);
+            if (lamp.isLit() != on) {
+                lamp.setLit(on);
                 neighbor.setBlockData(lamp, true);
             }
             return;
         }
 
-        // 3. Direct-touch Doors, Trapdoors, Fence Gates
+        // 4. Direct-touch Doors, Trapdoors, Fence Gates
         if (bd instanceof Openable && isRedstoneOpenable(type)) {
             Openable openable = (Openable) bd;
-            boolean shouldOpen = targetPower > 0;
-            if (openable.isOpen() != shouldOpen) {
-                openable.setOpen(shouldOpen);
+            if (openable.isOpen() != on) {
+                openable.setOpen(on);
                 neighbor.setBlockData(openable, true);
             }
-            return;
         }
+    }
 
-        // 4. Direct-touch Note Block (plays on rising power)
-        if (type == Material.NOTE_BLOCK && bd instanceof NoteBlock && targetPower > 0) {
-            NoteBlock nb = (NoteBlock) bd;
-            if (!nb.isPowered()) {
-                nb.setPowered(true);
-                neighbor.setBlockData(nb, true);
+    /** Setting the powered state through the API is silent, so the sound has to be sent explicitly. */
+    private static void playNote(Block block, NoteBlock note) {
+        if (!block.getRelative(BlockFace.UP).getType().isAir()) return;
+        Location at = block.getLocation();
+        for (Player player : block.getWorld().getPlayers()) {
+            if (player.getLocation().distanceSquared(at) <= NOTE_RANGE * NOTE_RANGE) {
+                player.playNote(at, note.getInstrument(), note.getNote());
             }
         }
+    }
+
+    /** Reading a block in an unloaded chunk would load it synchronously, so faces on a chunk border check first. */
+    private static boolean isNeighborLoaded(Block core, BlockFaceDir dir) {
+        return core.getWorld().isChunkLoaded((core.getX() + dir.getModX()) >> 4, (core.getZ() + dir.getModZ()) >> 4);
     }
 
     private boolean isRedstoneOpenable(Material type) {
@@ -284,7 +333,12 @@ public final class RedstoneEngine {
             return;
         }
 
-        // Check direct 6 neighbors for Input APIBlocks (O(6) hash lookups, zero allocations)
+        ApiBlockData self = repository.getAt(wName, changed.getX(), changed.getY(), changed.getZ());
+        if (self != null && self.getMode() == BlockMode.INPUT) {
+            markInputDirty(self.getId());
+        }
+
+        // Check direct 6 neighbors for Input APIBlocks
         for (BlockFaceDir dir : BlockFaceDir.ALL) {
             ApiBlockData adj = repository.getAt(
                     wName,
@@ -344,6 +398,7 @@ public final class RedstoneEngine {
         Block core = world.getBlockAt(data.getX(), data.getY(), data.getZ());
         boolean changed = false;
         for (BlockFaceDir dir : BlockFaceDir.ALL) {
+            if (!isNeighborLoaded(core, dir)) continue; // keep the last known value
             int power = readIncomingFacePower(core, dir);
             if (data.setFacePower(dir, power)) {
                 changed = true;
@@ -447,6 +502,7 @@ public final class RedstoneEngine {
         if (world == null || !world.isChunkLoaded(oldX >> 4, oldZ >> 4)) return;
         Block oldCore = world.getBlockAt(oldX, oldY, oldZ);
         for (BlockFaceDir dir : BlockFaceDir.ALL) {
+            if (!isNeighborLoaded(oldCore, dir)) continue;
             Block neighbor = oldCore.getRelative(dir.getBukkitFace());
             Material type = neighbor.getType();
             BlockData bd = neighbor.getBlockData();

@@ -3,7 +3,6 @@ package dev.apiblock.world;
 import dev.apiblock.model.ApiBlockData;
 import dev.apiblock.ratelimit.TpsTracker;
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 
@@ -29,15 +28,13 @@ public final class ChunkLeaseManager {
         final int chunkX;
         final int chunkZ;
         final UUID ownerUuid;
-        final String blockId;
         volatile long expiresAtMs;
 
-        Lease(String worldName, int chunkX, int chunkZ, UUID ownerUuid, String blockId, long expiresAtMs) {
+        Lease(String worldName, int chunkX, int chunkZ, UUID ownerUuid, long expiresAtMs) {
             this.worldName = worldName;
             this.chunkX = chunkX;
             this.chunkZ = chunkZ;
             this.ownerUuid = ownerUuid;
-            this.blockId = blockId;
             this.expiresAtMs = expiresAtMs;
         }
     }
@@ -93,11 +90,6 @@ public final class ChunkLeaseManager {
         return leases.size();
     }
 
-    public long getLeaseExpiry(ApiBlockData data) {
-        Lease l = leases.get(chunkKey(data.getWorld(), data.getChunkX(), data.getChunkZ()));
-        return l != null ? l.expiresAtMs : 0L;
-    }
-
     /**
      * Ensures the block's chunk is loaded and optionally grants a force-load TTL lease.
      * Safe to call from async HTTP/WebSocket threads; marshals the Bukkit call onto the main thread.
@@ -148,9 +140,7 @@ public final class ChunkLeaseManager {
         if (existing != null) {
             existing.expiresAtMs = Math.max(existing.expiresAtMs, newExpiry);
             data.setChunkLeaseUntil(existing.expiresAtMs);
-            if (!alreadyLoaded) {
-                world.getChunkAt(cx, cz).setForceLoaded(true);
-            }
+            world.addPluginChunkTicket(cx, cz, plugin);
             data.setChunkLoaded(true);
             return true;
         }
@@ -175,9 +165,10 @@ public final class ChunkLeaseManager {
             return alreadyLoaded;
         }
 
-        Chunk chunk = world.getChunkAt(cx, cz);
-        chunk.setForceLoaded(true);
-        Lease lease = new Lease(data.getWorld(), cx, cz, data.getOwnerUuid(), data.getId(), newExpiry);
+        // Plugin tickets, unlike force-loading, are not saved with the world (a crash cannot leak them)
+        // and never interfere with chunks an admin pinned via /forceload.
+        world.addPluginChunkTicket(cx, cz, plugin);
+        Lease lease = new Lease(data.getWorld(), cx, cz, data.getOwnerUuid(), newExpiry);
         leases.put(key, lease);
         data.setChunkLoaded(true);
         data.setChunkLeaseUntil(newExpiry);
@@ -206,17 +197,6 @@ public final class ChunkLeaseManager {
         }
     }
 
-    public void releaseForBlock(String blockId) {
-        Iterator<Map.Entry<String, Lease>> it = leases.entrySet().iterator();
-        while (it.hasNext()) {
-            Lease l = it.next().getValue();
-            if (l.blockId.equals(blockId)) {
-                releaseChunkOnMain(l);
-                it.remove();
-            }
-        }
-    }
-
     public void shutdown() {
         for (Lease lease : leases.values()) {
             try {
@@ -230,7 +210,7 @@ public final class ChunkLeaseManager {
     private void releaseChunkOnMain(Lease lease) {
         World world = Bukkit.getWorld(lease.worldName);
         if (world != null) {
-            world.setChunkForceLoaded(lease.chunkX, lease.chunkZ, false);
+            world.removePluginChunkTicket(lease.chunkX, lease.chunkZ, plugin);
         }
     }
 

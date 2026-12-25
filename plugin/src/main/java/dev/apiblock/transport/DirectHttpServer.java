@@ -3,6 +3,7 @@ package dev.apiblock.transport;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import dev.apiblock.api.ApiException;
 import dev.apiblock.api.ApiRouter;
 import dev.apiblock.api.EventHub;
 
@@ -16,15 +17,17 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.zip.GZIPOutputStream;
 
@@ -33,12 +36,16 @@ import java.util.zip.GZIPOutputStream;
  *
  * Optimizations:
  *  - Pre-compressed Gzip Web UI + ETag/304 conditional caching (zero per-request compression CPU)
- *  - Bounded ThreadPoolExecutor + SSE concurrency cap (prevents slowloris / thread exhaustion)
+ *  - Requests and SSE streams use separate bounded pools, so open streams never starve the API
  *  - Strict Referrer-Policy: no-referrer (prevents capability URL token leakage)
  */
 public final class DirectHttpServer {
 
     private static final int MAX_SSE_STREAMS = 128;
+    private static final int MAX_STREAMS_PER_BLOCK = 16;
+    private static final int MAX_BODY_BYTES = 65536;
+    private static final String BLOCKS_PREFIX = "/api/v1/blocks/";
+    private static final String STREAM_SUFFIX = "/stream";
 
     private final String bindHost;
     private final int port;
@@ -51,9 +58,11 @@ public final class DirectHttpServer {
     private final Logger logger;
 
     private HttpServer server;
-    private ExecutorService workerPool;
-    private ScheduledExecutorService sseKeepalivePool;
-    private final AtomicInteger activeSseCount = new AtomicInteger(0);
+    private ExecutorService requestPool;
+    private ExecutorService streamPool;
+    private final Semaphore streamSlots = new Semaphore(MAX_SSE_STREAMS);
+    private final ConcurrentHashMap<String, Integer> streamsPerKey = new ConcurrentHashMap<>();
+    private final Set<SseStream> openStreams = ConcurrentHashMap.newKeySet();
 
     public DirectHttpServer(
             String bindHost,
@@ -76,231 +85,210 @@ public final class DirectHttpServer {
     }
 
     public void start() throws IOException {
+        // JVM-wide defaults of the JDK server, read once at class load; an operator's own -D flags win.
+        setDefaultProperty("sun.net.httpserver.nodelay", "true");   // no 40 ms Nagle delay on small frames
+        setDefaultProperty("sun.net.httpserver.maxReqTime", "30");  // drop slowloris-style half requests
+
         server = HttpServer.create(new InetSocketAddress(bindHost, port), 128);
-        int maxPool = Math.max(64, threads + MAX_SSE_STREAMS + 16);
-        workerPool = new ThreadPoolExecutor(
-                threads,
-                maxPool,
-                60L,
-                TimeUnit.SECONDS,
-                new LinkedBlockingQueue<>(512),
-                r -> {
-                    Thread t = new Thread(r, "APIBlock-HTTP");
-                    t.setDaemon(true);
-                    return t;
-                },
-                new ThreadPoolExecutor.AbortPolicy()
-        );
-        sseKeepalivePool = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "APIBlock-SSE-Keepalive");
-            t.setDaemon(true);
-            return t;
-        });
+        // core == max: a ThreadPoolExecutor only grows past its core size once the queue is full
+        ThreadPoolExecutor requests = new ThreadPoolExecutor(
+                threads, threads, 60L, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(512), daemon("APIBlock-HTTP"));
+        requests.allowCoreThreadTimeOut(true);
+        requestPool = requests;
+        streamPool = Executors.newCachedThreadPool(daemon("APIBlock-SSE")); // bounded by streamSlots
 
         server.createContext("/", this::handleExchange);
-        server.setExecutor(workerPool);
+        server.setExecutor(requestPool);
         server.start();
         logger.info("Direct HTTP/SSE server listening on http://" + bindHost + ":" + port
                 + " (Web UI gzip: " + (webUiGzipBytes.length / 1024) + " KB)");
     }
 
     public void stop() {
+        for (SseStream stream : openStreams) {
+            stream.abort();
+        }
         if (server != null) {
             server.stop(0);
             server = null;
         }
-        if (sseKeepalivePool != null) {
-            sseKeepalivePool.shutdownNow();
-            sseKeepalivePool = null;
-        }
-        if (workerPool != null) {
-            workerPool.shutdownNow();
-            workerPool = null;
-        }
+        if (streamPool != null) streamPool.shutdownNow();
+        if (requestPool != null) requestPool.shutdownNow();
     }
 
-    private void handleExchange(HttpExchange ex) throws IOException {
+    private static ThreadFactory daemon(String name) {
+        return r -> {
+            Thread t = new Thread(r, name);
+            t.setDaemon(true);
+            return t;
+        };
+    }
+
+    private static void setDefaultProperty(String key, String value) {
+        if (System.getProperty(key) == null) System.setProperty(key, value);
+    }
+
+    private void handleExchange(HttpExchange ex) {
         try {
-            applySecurityAndCors(ex.getResponseHeaders());
-            String method = ex.getRequestMethod().toUpperCase();
-            if ("OPTIONS".equals(method)) {
-                ex.sendResponseHeaders(204, -1);
+            route(ex);
+        } catch (ApiException e) {
+            try {
+                sendError(ex, e.getStatus(), e.getMessage());
+            } catch (IOException ignored) {
                 ex.close();
-                return;
-            }
-
-            URI uri = ex.getRequestURI();
-            String path = uri.getPath() == null ? "/" : uri.getPath();
-            String rawQuery = uri.getRawQuery() == null ? "" : uri.getRawQuery();
-
-            // 1. Real-time SSE streams
-            if ("GET".equals(method) && path.startsWith("/api/v1/blocks/") && path.endsWith("/stream")) {
-                String blockId = path.substring("/api/v1/blocks/".length(), path.length() - "/stream".length());
-                handleSseStream(ex, blockId, false, rawQuery);
-                return;
-            }
-            if ("GET".equals(method) && "/api/v1/admin/stream".equals(path)) {
-                handleSseStream(ex, null, true, rawQuery);
-                return;
-            }
-
-            // 2. REST API routes
-            if (path.startsWith("/api/")) {
-                Map<String, String> headers = flattenHeaders(ex.getRequestHeaders());
-                String body = readBodyLimited(ex.getRequestBody(), 65536);
-                ApiRouter.HttpResponse res = router.handle(
-                        new ApiRouter.HttpRequest(method, path, rawQuery, headers, body, "direct")
-                );
-                for (Map.Entry<String, String> h : res.headers.entrySet()) {
-                    ex.getResponseHeaders().set(h.getKey(), h.getValue());
-                }
-                ex.getResponseHeaders().set("X-APIBlock-Transport", "direct");
-                byte[] out = res.body.getBytes(StandardCharsets.UTF_8);
-                ex.sendResponseHeaders(res.status, out.length);
-                try (OutputStream os = ex.getResponseBody()) {
-                    os.write(out);
-                }
-                return;
-            }
-
-            // 3. Embedded Web UI SPA routes (/, /demo, /b/*, /admin) with ETag + pre-gzipped payload
-            if ("GET".equals(method) && ("/".equals(path) || "/demo".equals(path) || "/admin".equals(path) || path.startsWith("/b/"))) {
-                String ifNoneMatch = ex.getRequestHeaders().getFirst("If-None-Match");
-                ex.getResponseHeaders().set("ETag", webUiEtag);
-                ex.getResponseHeaders().set("Cache-Control", "public, max-age=60, must-revalidate");
-                ex.getResponseHeaders().set("Vary", "Accept-Encoding");
-
-                if (webUiEtag.equals(ifNoneMatch)) {
-                    ex.sendResponseHeaders(304, -1);
-                    return;
-                }
-
-                String acceptEnc = ex.getRequestHeaders().getFirst("Accept-Encoding");
-                boolean wantsGzip = acceptEnc != null && acceptEnc.toLowerCase().contains("gzip") && webUiGzipBytes.length > 0;
-                ex.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-                byte[] payload = wantsGzip ? webUiGzipBytes : webUiHtmlBytes;
-                if (wantsGzip) {
-                    ex.getResponseHeaders().set("Content-Encoding", "gzip");
-                }
-                ex.sendResponseHeaders(200, payload.length);
-                try (OutputStream os = ex.getResponseBody()) {
-                    os.write(payload);
-                }
-                return;
-            }
-
-            byte[] notFound = "{\"error\":\"Not Found\"}".getBytes(StandardCharsets.UTF_8);
-            ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-            ex.sendResponseHeaders(404, notFound.length);
-            try (OutputStream os = ex.getResponseBody()) {
-                os.write(notFound);
             }
         } catch (IOException ignored) {
-            // Client closed connection
-        } finally {
+            ex.close(); // client closed the connection
+        } catch (RuntimeException e) {
+            logger.log(Level.WARNING, "HTTP request failed", e);
             ex.close();
         }
     }
 
-    private void handleSseStream(HttpExchange ex, String blockId, boolean isAdmin, String rawQuery) throws IOException {
-        if (activeSseCount.get() >= MAX_SSE_STREAMS) {
-            byte[] err = "{\"error\":\"Too many concurrent SSE streams\"}".getBytes(StandardCharsets.UTF_8);
-            ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-            ex.sendResponseHeaders(503, err.length);
-            try (OutputStream os = ex.getResponseBody()) {
-                os.write(err);
-            }
+    private void route(HttpExchange ex) throws IOException {
+        applySecurityAndCors(ex.getResponseHeaders());
+        String method = ex.getRequestMethod().toUpperCase();
+        if ("OPTIONS".equals(method)) {
+            send(ex, 204, new byte[0]);
             return;
         }
 
-        Map<String, String> headers = flattenHeaders(ex.getRequestHeaders());
-        Map<String, String> query = ApiRouter.parseQuery(rawQuery);
-        String token = ApiRouter.extractToken(headers, query);
+        URI uri = ex.getRequestURI();
+        String path = uri.getRawPath() == null ? "/" : uri.getRawPath();
+        String rawQuery = uri.getRawQuery() == null ? "" : uri.getRawQuery();
 
-        boolean ok = isAdmin
-                ? router.verifyAdminStreamAuth(token)
-                : router.verifyBlockStreamAuth(blockId, token);
-
-        if (!ok) {
-            byte[] err = "{\"error\":\"Unauthorized SSE stream\"}".getBytes(StandardCharsets.UTF_8);
-            ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-            ex.sendResponseHeaders(401, err.length);
-            try (OutputStream os = ex.getResponseBody()) {
-                os.write(err);
+        if ("GET".equals(method)) {
+            if ("/api/v1/admin/stream".equals(path)) {
+                openStream(ex, null, rawQuery);
+                return;
             }
+            if (path.startsWith(BLOCKS_PREFIX) && path.endsWith(STREAM_SUFFIX)
+                    && path.length() > BLOCKS_PREFIX.length() + STREAM_SUFFIX.length()) {
+                openStream(ex, path.substring(BLOCKS_PREFIX.length(), path.length() - STREAM_SUFFIX.length()), rawQuery);
+                return;
+            }
+        }
+
+        if (path.startsWith("/api/")) {
+            ApiRouter.HttpResponse res = router.handle(new ApiRouter.HttpRequest(
+                    method, path, rawQuery, flattenHeaders(ex.getRequestHeaders()),
+                    readBodyLimited(ex.getRequestBody()), "direct"));
+            for (Map.Entry<String, String> h : res.headers.entrySet()) {
+                ex.getResponseHeaders().set(h.getKey(), h.getValue());
+            }
+            ex.getResponseHeaders().set("X-APIBlock-Transport", "direct");
+            send(ex, res.status, res.body.getBytes(StandardCharsets.UTF_8));
             return;
         }
 
-        activeSseCount.incrementAndGet();
-        ex.getResponseHeaders().set("Content-Type", "text/event-stream; charset=utf-8");
-        ex.getResponseHeaders().set("Cache-Control", "no-cache, no-transform");
-        ex.getResponseHeaders().set("Connection", "keep-alive");
-        ex.getResponseHeaders().set("X-Accel-Buffering", "no");
-        ex.getResponseHeaders().set("X-APIBlock-Transport", "direct");
-        ex.sendResponseHeaders(200, 0);
+        boolean isPage = "/".equals(path) || "/demo".equals(path) || "/admin".equals(path) || path.startsWith("/b/");
+        if (isPage && ("GET".equals(method) || "HEAD".equals(method))) {
+            serveWebUi(ex);
+            return;
+        }
+        sendError(ex, 404, "Not Found");
+    }
 
-        final OutputStream os = ex.getResponseBody();
-        final Object writeLock = new Object();
-        final CountDownLatch closed = new CountDownLatch(1);
+    private void serveWebUi(HttpExchange ex) throws IOException {
+        Headers headers = ex.getResponseHeaders();
+        headers.set("ETag", webUiEtag);
+        headers.set("Cache-Control", "public, max-age=60, must-revalidate");
+        headers.set("Vary", "Accept-Encoding");
+        headers.set("X-Frame-Options", "DENY");
+        if (webUiEtag.equals(ex.getRequestHeaders().getFirst("If-None-Match"))) {
+            send(ex, 304, new byte[0]);
+            return;
+        }
+        headers.set("Content-Type", "text/html; charset=utf-8");
+        String accept = ex.getRequestHeaders().getFirst("Accept-Encoding");
+        boolean gzip = accept != null && accept.toLowerCase().contains("gzip") && webUiGzipBytes.length > 0;
+        if (gzip) headers.set("Content-Encoding", "gzip");
+        send(ex, 200, gzip ? webUiGzipBytes : webUiHtmlBytes);
+    }
 
-        EventHub.Listener listener = (eventType, bId, jsonPayload) -> {
-            String frame = "event: " + eventType + "\ndata: " + jsonPayload + "\n\n";
-            synchronized (writeLock) {
-                try {
-                    os.write(frame.getBytes(StandardCharsets.UTF_8));
-                    os.flush();
-                } catch (IOException e) {
-                    closed.countDown();
-                }
-            }
-        };
-
-        if (isAdmin) {
-            eventHub.addGlobalListener(listener);
-        } else {
-            eventHub.addBlockListener(blockId, listener);
+    /**
+     * Hands the exchange over to an {@link SseStream} and returns immediately, so open streams
+     * never occupy request-handling threads.
+     */
+    private void openStream(HttpExchange ex, String blockId, String rawQuery) throws IOException {
+        boolean isAdmin = blockId == null;
+        String token = ApiRouter.extractToken(flattenHeaders(ex.getRequestHeaders()), ApiRouter.parseQuery(rawQuery));
+        BooleanSupplier authorized = isAdmin
+                ? () -> router.verifyAdminStreamAuth(token)
+                : () -> router.verifyBlockStreamAuth(blockId, token);
+        if (!authorized.getAsBoolean()) {
+            sendError(ex, 401, "Unauthorized SSE stream");
+            return;
         }
 
-        synchronized (writeLock) {
-            try {
-                if (!isAdmin) {
-                    String initial = router.getBlockStateJson(blockId, "direct");
-                    if (initial != null) {
-                        os.write(("event: state\ndata: " + initial + "\n\n").getBytes(StandardCharsets.UTF_8));
-                    }
-                } else {
-                    os.write(": connected\n\n".getBytes(StandardCharsets.UTF_8));
-                }
-                os.flush();
-            } catch (IOException e) {
-                closed.countDown();
-            }
+        String slotKey = isAdmin ? "admin" : blockId;
+        if (!streamSlots.tryAcquire()) {
+            sendError(ex, 503, "Too many concurrent SSE streams");
+            return;
+        }
+        if (streamsPerKey.merge(slotKey, 1, Integer::sum) > MAX_STREAMS_PER_BLOCK) {
+            releaseSlot(slotKey);
+            sendError(ex, 429, "Too many concurrent SSE streams for this block");
+            return;
         }
 
-        ScheduledFuture<?> keepalive = sseKeepalivePool.scheduleAtFixedRate(() -> {
-            synchronized (writeLock) {
-                try {
-                    os.write(": keepalive\n\n".getBytes(StandardCharsets.UTF_8));
-                    os.flush();
-                } catch (IOException e) {
-                    closed.countDown();
-                }
-            }
-        }, 20, 20, TimeUnit.SECONDS);
+        final SseStream[] self = new SseStream[1];
+        SseStream stream = new SseStream(ex, !isAdmin, authorized, () -> {
+            if (isAdmin) eventHub.removeGlobalListener(self[0]);
+            else eventHub.removeBlockListener(blockId, self[0]);
+            openStreams.remove(self[0]);
+            releaseSlot(slotKey);
+        });
+        self[0] = stream;
 
         try {
-            closed.await();
-        } catch (InterruptedException ignored) {
-            Thread.currentThread().interrupt();
-        } finally {
-            keepalive.cancel(false);
-            activeSseCount.decrementAndGet();
-            if (isAdmin) {
-                eventHub.removeGlobalListener(listener);
-            } else {
-                eventHub.removeBlockListener(blockId, listener);
+            Headers headers = ex.getResponseHeaders();
+            headers.set("Content-Type", "text/event-stream; charset=utf-8");
+            headers.set("Cache-Control", "no-cache, no-transform");
+            headers.set("X-Accel-Buffering", "no");
+            headers.set("X-APIBlock-Transport", "direct");
+            ex.sendResponseHeaders(200, 0);
+        } catch (IOException e) {
+            releaseSlot(slotKey);
+            throw e;
+        }
+
+        // Subscribe before taking the initial snapshot: a change in between is sent twice, never lost.
+        openStreams.add(stream);
+        if (isAdmin) {
+            eventHub.addGlobalListener(stream);
+            stream.sendComment("connected");
+        } else {
+            eventHub.addBlockListener(blockId, stream);
+            String initial = router.getBlockStateJson(blockId, "direct");
+            if (initial != null) stream.onBlockEvent(EventHub.STATE, blockId, initial);
+        }
+        streamPool.execute(stream);
+    }
+
+    private void releaseSlot(String key) {
+        streamsPerKey.computeIfPresent(key, (k, n) -> n > 1 ? n - 1 : null);
+        streamSlots.release();
+    }
+
+    private static void sendError(HttpExchange ex, int status, String message) throws IOException {
+        ApiRouter.HttpResponse res = ApiRouter.HttpResponse.error(status, message);
+        for (Map.Entry<String, String> h : res.headers.entrySet()) {
+            ex.getResponseHeaders().set(h.getKey(), h.getValue());
+        }
+        send(ex, status, res.body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void send(HttpExchange ex, int status, byte[] body) throws IOException {
+        boolean noBody = "HEAD".equals(ex.getRequestMethod()) || body.length == 0;
+        ex.sendResponseHeaders(status, noBody ? -1 : body.length);
+        if (!noBody) {
+            try (OutputStream os = ex.getResponseBody()) {
+                os.write(body);
             }
         }
+        ex.close();
     }
 
     private static void applySecurityAndCors(Headers headers) {
@@ -321,7 +309,7 @@ public final class DirectHttpServer {
         return map;
     }
 
-    private static String readBodyLimited(InputStream is, int maxBytes) throws IOException {
+    private static String readBodyLimited(InputStream is) throws IOException {
         if (is == null) return "";
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[2048];
@@ -329,8 +317,8 @@ public final class DirectHttpServer {
         int n;
         while ((n = is.read(buf)) != -1) {
             total += n;
-            if (total > maxBytes) {
-                throw new IOException("Request body exceeded limit");
+            if (total > MAX_BODY_BYTES) {
+                throw new ApiException(413, "Payload too large (max 64KB)");
             }
             bos.write(buf, 0, n);
         }

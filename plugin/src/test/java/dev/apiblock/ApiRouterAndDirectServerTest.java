@@ -6,6 +6,7 @@ import dev.apiblock.api.AdminSessionManager;
 import dev.apiblock.api.ApiRouter;
 import dev.apiblock.api.EventHub;
 import dev.apiblock.compat.ServerVersion;
+import dev.apiblock.lifecycle.BlockLifecycle;
 import dev.apiblock.model.ApiBlockData;
 import dev.apiblock.model.BlockFaceDir;
 import dev.apiblock.model.BlockMode;
@@ -60,7 +61,7 @@ class ApiRouterAndDirectServerTest {
 
         ApiRouter router = new ApiRouter(
                 null, ServerVersion.parse("26.1-R0.1-SNAPSHOT"),
-                repo, null, limiter, tps, admin, hub
+                repo, new BlockLifecycle(null, repo, limiter, null, hub, logger), null, limiter, tps, admin, hub
         );
 
         int freePort;

@@ -16,6 +16,9 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
@@ -27,6 +30,8 @@ import java.util.logging.Logger;
  * No inbound firewall ports are needed on the Minecraft server.
  */
 public final class WorkerTunnelClient implements EventHub.Listener {
+
+    private static final int DISPATCH_THREADS = 16;
 
     private final URI tunnelUri;
     private final String secret;
@@ -83,11 +88,14 @@ public final class WorkerTunnelClient implements EventHub.Listener {
             t.setDaemon(true);
             return t;
         });
-        dispatchPool = Executors.newCachedThreadPool(r -> {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(
+                DISPATCH_THREADS, DISPATCH_THREADS, 60L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(256), r -> {
             Thread t = new Thread(r, "APIBlock-WorkerDispatch");
             t.setDaemon(true);
             return t;
         });
+        pool.allowCoreThreadTimeOut(true);
+        dispatchPool = pool;
         eventHub.addGlobalListener(this);
         scheduler.scheduleAtFixedRate(this::sendHeartbeat, 15, 15, TimeUnit.SECONDS);
         scheduler.execute(this::connectNow);
@@ -179,6 +187,7 @@ public final class WorkerTunnelClient implements EventHub.Listener {
         JsonObject ping = new JsonObject();
         ping.addProperty("type", "ping");
         ping.addProperty("ts", System.currentTimeMillis());
+        ping.addProperty("tps", Math.round(tpsTracker.getTps() * 10.0) / 10.0);
         sendJson(ping);
     }
 
@@ -202,12 +211,15 @@ public final class WorkerTunnelClient implements EventHub.Listener {
         }
 
         if ("http_req".equals(type)) {
-            dispatchPool.execute(() -> processProxiedHttp(msg));
+            try {
+                dispatchPool.execute(() -> processProxiedHttp(msg));
+            } catch (RejectedExecutionException e) {
+                respond(msg, ApiRouter.HttpResponse.error(503, "Server is busy, please retry"));
+            }
         }
     }
 
     private void processProxiedHttp(JsonObject reqObj) {
-        String reqId = reqObj.has("reqId") ? reqObj.get("reqId").getAsString() : "";
         String method = reqObj.has("method") ? reqObj.get("method").getAsString() : "GET";
         String path = reqObj.has("path") ? reqObj.get("path").getAsString() : "/";
         String query = reqObj.has("query") ? reqObj.get("query").getAsString() : "";
@@ -225,10 +237,13 @@ public final class WorkerTunnelClient implements EventHub.Listener {
         ApiRouter.HttpResponse res = router.handle(
                 new ApiRouter.HttpRequest(method, path, query, headers, body, "cloudflare-worker")
         );
+        respond(reqObj, res);
+    }
 
+    private void respond(JsonObject reqObj, ApiRouter.HttpResponse res) {
         JsonObject out = new JsonObject();
         out.addProperty("type", "http_res");
-        out.addProperty("reqId", reqId);
+        out.addProperty("reqId", reqObj.has("reqId") ? reqObj.get("reqId").getAsString() : "");
         out.addProperty("status", res.status);
         JsonObject resHeaders = new JsonObject();
         for (Map.Entry<String, String> h : res.headers.entrySet()) {
@@ -237,6 +252,11 @@ public final class WorkerTunnelClient implements EventHub.Listener {
         out.add("headers", resHeaders);
         out.addProperty("body", res.body);
         sendJson(out);
+    }
+
+    @Override
+    public boolean isLiveStream() {
+        return false;
     }
 
     @Override

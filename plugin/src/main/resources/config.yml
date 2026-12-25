@@ -44,10 +44,7 @@ limits:
   # Max APIBlocks a normal player can place (bypassed by apiblock.bypass.limit)
   max-blocks-per-player: 16
 
-  # Per-block rate limit (token bucket): allows responsive high-frequency updates
-  # while preventing any single block from spamming redstone physics.
-  per-block-rps: 15.0
-  per-block-burst: 30.0
+  # Per-block limits are part of each tier (WOOD 2/s ... ETERNAL 45/s, see FEATURES.md).
 
   # Per-player aggregate rate limit across all blocks owned by one player
   per-player-rps: 40.0
@@ -79,10 +76,6 @@ admin:
 # In-Game Appearance & Visuals
 # ------------------------------------------------------------------------------
 visuals:
-  # Base solid blocks (1.16.5+ compatible). Must be solid full blocks for clean redstone!
-  output-material: "LODESTONE"
-  input-material: "CHISELED_POLISHED_BLACKSTONE"
-
   # On MC 1.19.4+ (including 1.20.x, 1.21.x, 26.x+), render glowing 3D BlockDisplay
   # LED pads on every face + floating compact label. Automatically skipped on 1.16-1.19.3.
   use-display-entities: true

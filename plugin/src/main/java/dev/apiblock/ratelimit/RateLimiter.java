@@ -120,10 +120,6 @@ public final class RateLimiter {
         return 0.15 + ratio * 0.85;
     }
 
-    public Decision check(String blockId, UUID ownerUuid, boolean isWrite) {
-        return check(blockId, ownerUuid, isWrite, perBlockRps, perBlockBurst);
-    }
-
     public Decision check(String blockId, UUID ownerUuid, boolean isWrite, double blockRpsOverride, double blockBurstOverride) {
         rollMetricsIfNeeded();
         requestsThisMinute.incrementAndGet();
@@ -132,41 +128,36 @@ public final class RateLimiter {
         // Reads are cheaper than redstone writes; give reads 1.5x headroom
         double opFactor = isWrite ? 1.0 : 1.5;
 
-        double effGlobalRps = Math.max(1.0, globalRps * scale * opFactor);
-        double effGlobalBurst = Math.max(2.0, globalBurst * scale * opFactor);
-        int gRem = globalBucket.tryConsume(effGlobalRps, effGlobalBurst);
-        if (gRem < 0) {
-            throttledThisMinute.incrementAndGet();
-            return new Decision(false, 0, 1, "Global server API rate limit reached (TPS protection)");
+        // Narrowest bucket first: a request refused by its own block must not drain the shared
+        // player and global budgets, or one runaway script would lock out the whole server.
+        double baseRps = blockRpsOverride > 0 ? blockRpsOverride : perBlockRps;
+        double baseBurst = blockBurstOverride > 0 ? blockBurstOverride : perBlockBurst;
+        double blockBurst = Math.max(1.0, baseBurst * scale * opFactor);
+        int blockLeft = blockBuckets.computeIfAbsent(blockId, k -> new Bucket(blockBurst))
+                .tryConsume(Math.max(0.5, baseRps * scale * opFactor), blockBurst);
+        if (blockLeft < 0) {
+            return refuse("Block tier rate limit exceeded (" + baseRps + " req/s)");
         }
 
-        int pRem = Integer.MAX_VALUE;
-        if (ownerUuid != null) {
-            double effPlayerRps = Math.max(1.0, perPlayerRps * scale * opFactor);
-            double effPlayerBurst = Math.max(2.0, perPlayerBurst * scale * opFactor);
-            Bucket pb = playerBuckets.computeIfAbsent(ownerUuid, k -> new Bucket(effPlayerBurst));
-            pRem = pb.tryConsume(effPlayerRps, effPlayerBurst);
-            if (pRem < 0) {
-                throttledThisMinute.incrementAndGet();
-                return new Decision(false, 0, 1, "Player API rate limit exceeded");
-            }
+        double playerBurst = Math.max(2.0, perPlayerBurst * scale * opFactor);
+        int playerLeft = playerBuckets.computeIfAbsent(ownerUuid, k -> new Bucket(playerBurst))
+                .tryConsume(Math.max(1.0, perPlayerRps * scale * opFactor), playerBurst);
+        if (playerLeft < 0) {
+            return refuse("Player API rate limit exceeded");
         }
 
-        int bRem = Integer.MAX_VALUE;
-        if (blockId != null) {
-            double baseRps = blockRpsOverride > 0 ? blockRpsOverride : perBlockRps;
-            double baseBurst = blockBurstOverride > 0 ? blockBurstOverride : perBlockBurst;
-            double effBlockRps = Math.max(0.5, baseRps * scale * opFactor);
-            double effBlockBurst = Math.max(1.0, baseBurst * scale * opFactor);
-            Bucket bb = blockBuckets.computeIfAbsent(blockId, k -> new Bucket(effBlockBurst));
-            bRem = bb.tryConsume(effBlockRps, effBlockBurst);
-            if (bRem < 0) {
-                throttledThisMinute.incrementAndGet();
-                return new Decision(false, 0, 1, "Block tier rate limit exceeded (" + baseRps + " req/s)");
-            }
+        int globalLeft = globalBucket.tryConsume(
+                Math.max(1.0, globalRps * scale * opFactor), Math.max(2.0, globalBurst * scale * opFactor));
+        if (globalLeft < 0) {
+            return refuse("Global server API rate limit reached (TPS protection)");
         }
 
-        return new Decision(true, Math.min(gRem, Math.min(pRem, bRem)), 0, null);
+        return new Decision(true, Math.min(globalLeft, Math.min(playerLeft, blockLeft)), 0, null);
+    }
+
+    private Decision refuse(String reason) {
+        throttledThisMinute.incrementAndGet();
+        return new Decision(false, 0, 1, reason);
     }
 
     private void rollMetricsIfNeeded() {

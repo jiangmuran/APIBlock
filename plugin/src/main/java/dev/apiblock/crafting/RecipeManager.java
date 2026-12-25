@@ -12,7 +12,9 @@ import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Registers survival-balanced, mass-production-friendly crafting recipes across all 6 tiers:
@@ -24,6 +26,7 @@ public final class RecipeManager {
     private final Plugin plugin;
     private final ItemFactory itemFactory;
     private final List<NamespacedKey> registeredKeys = new ArrayList<>();
+    private final Set<NamespacedKey> conversionKeys = new HashSet<>();
 
     public RecipeManager(Plugin plugin, ItemFactory itemFactory) {
         this.plugin = plugin;
@@ -195,13 +198,13 @@ public final class RecipeManager {
                 ShapelessRecipe r1 = new ShapelessRecipe(o2i, itemFactory.createBlockItem(BlockMode.INPUT, tier, 1));
                 r1.addIngredient(new RecipeChoice.ExactChoice(itemFactory.createBlockItem(BlockMode.OUTPUT, tier, 1)));
                 r1.addIngredient(Material.OBSERVER);
-                if (Bukkit.addRecipe(r1)) registeredKeys.add(o2i);
+                if (Bukkit.addRecipe(r1)) registerConversion(o2i);
 
                 NamespacedKey i2o = new NamespacedKey(plugin, "apiblock_" + tier.name().toLowerCase() + "_in_to_out");
                 ShapelessRecipe r2 = new ShapelessRecipe(i2o, itemFactory.createBlockItem(BlockMode.OUTPUT, tier, 1));
                 r2.addIngredient(new RecipeChoice.ExactChoice(itemFactory.createBlockItem(BlockMode.INPUT, tier, 1)));
                 r2.addIngredient(Material.REDSTONE_TORCH);
-                if (Bukkit.addRecipe(r2)) registeredKeys.add(i2o);
+                if (Bukkit.addRecipe(r2)) registerConversion(i2o);
             }
         }
     }
@@ -216,6 +219,16 @@ public final class RecipeManager {
         }
     }
 
+    private void registerConversion(NamespacedKey key) {
+        registeredKeys.add(key);
+        conversionKeys.add(key);
+    }
+
+    /** True for the Output/Input toggle recipes, the only ones that may consume an APIBlock item. */
+    public boolean isConversion(NamespacedKey key) {
+        return conversionKeys.contains(key);
+    }
+
     public void unregisterAll() {
         for (NamespacedKey key : registeredKeys) {
             try {
@@ -224,5 +237,6 @@ public final class RecipeManager {
             }
         }
         registeredKeys.clear();
+        conversionKeys.clear();
     }
 }

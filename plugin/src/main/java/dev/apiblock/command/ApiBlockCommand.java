@@ -4,6 +4,7 @@ import dev.apiblock.APIBlockPlugin;
 import dev.apiblock.api.AdminSessionManager;
 import dev.apiblock.api.EventHub;
 import dev.apiblock.crafting.ItemFactory;
+import dev.apiblock.lifecycle.BlockLifecycle;
 import dev.apiblock.model.ApiBlockData;
 import dev.apiblock.model.BlockMode;
 import dev.apiblock.model.BlockTier;
@@ -23,6 +24,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,6 +42,7 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
     private final RateLimiter rateLimiter;
     private final EventHub eventHub;
     private final BlockVisualManager visualManager;
+    private final BlockLifecycle lifecycle;
 
     public ApiBlockCommand(
             APIBlockPlugin plugin,
@@ -50,7 +53,8 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
             TpsTracker tpsTracker,
             RateLimiter rateLimiter,
             EventHub eventHub,
-            BlockVisualManager visualManager
+            BlockVisualManager visualManager,
+            BlockLifecycle lifecycle
     ) {
         this.plugin = plugin;
         this.repository = repository;
@@ -61,12 +65,18 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
         this.rateLimiter = rateLimiter;
         this.eventHub = eventHub;
         this.visualManager = visualManager;
+        this.lifecycle = lifecycle;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
             sendHelp(sender);
+            return true;
+        }
+
+        if (!sender.hasPermission("apiblock.use") && !sender.hasPermission("apiblock.admin")) {
+            sender.sendMessage(ChatColor.RED + "你没有使用 APIBlock 的权限。");
             return true;
         }
 
@@ -155,7 +165,11 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
             try {
                 amount = Math.max(1, Math.min(64, Integer.parseInt(args[3])));
             } catch (NumberFormatException e) {
-                tier = BlockTier.fromString(args[3]);
+                tier = BlockTier.fromString(args[3], null);
+                if (tier == null) {
+                    sender.sendMessage(ChatColor.RED + "未知等级: " + args[3] + "，可选 wood|stone|iron|diamond|netherite|eternal。");
+                    return true;
+                }
                 if (args.length >= 5) {
                     try {
                         amount = Math.max(1, Math.min(64, Integer.parseInt(args[4])));
@@ -164,7 +178,10 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
                 }
             }
         }
-        target.getInventory().addItem(itemFactory.createBlockItem(mode, tier, amount));
+        // Whatever does not fit in the inventory is dropped at the player's feet instead of vanishing
+        for (ItemStack leftover : target.getInventory().addItem(itemFactory.createBlockItem(mode, tier, amount)).values()) {
+            target.getWorld().dropItemNaturally(target.getLocation(), leftover);
+        }
         sender.sendMessage(ChatColor.GREEN + "已给予 " + target.getName() + " " + amount + " 个 "
                 + tier.getZhName() + " APIBlock [" + mode.name() + "]。");
         return true;
@@ -219,12 +236,10 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
             if (i > 2) name.append(' ');
             name.append(args[i]);
         }
-        String clean = name.toString().trim();
-        if (clean.length() > 48) clean = clean.substring(0, 48);
+        String clean = ApiBlockData.sanitizeLabel(name.toString(), data.getId());
         data.setLabel(clean);
         repository.markDirty();
-        visualManager.updateVisual(data);
-        eventHub.publishState(data);
+        lifecycle.announce(data);
         sender.sendMessage(ChatColor.GREEN + "已将 " + data.getId() + " 重命名为: " + clean);
         return true;
     }
@@ -243,8 +258,7 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(ChatColor.RED + "你无权重置该方块密钥。");
             return true;
         }
-        data.setToken(BlockRepository.generateSecretToken());
-        repository.markDirty();
+        lifecycle.rotateToken(data);
         sender.sendMessage(ChatColor.GREEN + "已重置 " + data.getId() + " 的访问密钥，旧链接已立即失效！");
         if (sender instanceof Player) {
             plugin.getBlockListener().sendBlockLinkCard((Player) sender, data, false);
@@ -298,7 +312,7 @@ public final class ApiBlockCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(ChatColor.YELLOW + "/apiblock status " + ChatColor.GRAY + "- 查看插件性能、TPS 与通道状态");
         if (sender.hasPermission("apiblock.admin")) {
             sender.sendMessage(ChatColor.LIGHT_PURPLE + "/apiblock admin " + ChatColor.GRAY + "- 生成管理员 Web 总控登录链接");
-            sender.sendMessage(ChatColor.LIGHT_PURPLE + "/apiblock give <玩家> <output|input> [数量] " + ChatColor.GRAY + "- 发放方块");
+            sender.sendMessage(ChatColor.LIGHT_PURPLE + "/apiblock give <玩家> <output|input> [等级] [数量] " + ChatColor.GRAY + "- 发放方块");
             sender.sendMessage(ChatColor.LIGHT_PURPLE + "/apiblock reload " + ChatColor.GRAY + "- 重载配置与隧道连接");
         }
     }

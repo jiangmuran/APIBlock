@@ -5,8 +5,10 @@ import dev.apiblock.api.ApiRouter;
 import dev.apiblock.api.EventHub;
 import dev.apiblock.command.ApiBlockCommand;
 import dev.apiblock.compat.ServerVersion;
+import dev.apiblock.crafting.CraftingGuard;
 import dev.apiblock.crafting.ItemFactory;
 import dev.apiblock.crafting.RecipeManager;
+import dev.apiblock.lifecycle.BlockLifecycle;
 import dev.apiblock.listener.BlockListener;
 import dev.apiblock.model.ApiBlockData;
 import dev.apiblock.model.BlockMode;
@@ -40,6 +42,7 @@ public final class APIBlockPlugin extends JavaPlugin {
     private BlockVisualManager visualManager;
     private ItemFactory itemFactory;
     private RecipeManager recipeManager;
+    private BlockLifecycle lifecycle;
     private ApiRouter apiRouter;
     private TransportManager transportManager;
     private BlockListener blockListener;
@@ -97,11 +100,14 @@ public final class APIBlockPlugin extends JavaPlugin {
                 cfg.getBoolean("recipes.allow-mode-conversion", true)
         );
 
+        lifecycle = new BlockLifecycle(this, repository, rateLimiter, redstoneEngine, eventHub, getLogger());
+        lifecycle.setVisualManager(visualManager);
+        new CraftingGuard(this, itemFactory, recipeManager).register();
+
         apiRouter = new ApiRouter(
-                this, serverVersion, repository, redstoneEngine,
+                this, serverVersion, repository, lifecycle, redstoneEngine,
                 rateLimiter, tpsTracker, adminSessions, eventHub
         );
-        apiRouter.setVisualManager(visualManager);
 
         chunkLeaseManager = new ChunkLeaseManager(this, tpsTracker, getLogger());
         worldSensorService = new WorldSensorService(this);
@@ -123,7 +129,7 @@ public final class APIBlockPlugin extends JavaPlugin {
 
         blockListener = new BlockListener(
                 this, repository, redstoneEngine, itemFactory, visualManager,
-                transportManager, rateLimiter, eventHub,
+                transportManager, lifecycle, eventHub,
                 cfg.getInt("limits.max-blocks-per-player", 16)
         );
         blockListener.setAllowPistonMove(cfg.getBoolean("physics.allow-piston-move", true));
@@ -131,7 +137,7 @@ public final class APIBlockPlugin extends JavaPlugin {
 
         ApiBlockCommand cmd = new ApiBlockCommand(
                 this, repository, itemFactory, adminSessions, transportManager,
-                tpsTracker, rateLimiter, eventHub, visualManager
+                tpsTracker, rateLimiter, eventHub, visualManager, lifecycle
         );
         PluginCommand pluginCmd = getCommand("apiblock");
         if (pluginCmd != null) {
@@ -150,7 +156,10 @@ public final class APIBlockPlugin extends JavaPlugin {
             visualManager.tickParticles();
             tickDurabilityHud();
         }, 20L, 10L);
-        Bukkit.getScheduler().runTaskTimer(this, () -> chunkLeaseManager.tickCleanup(), 40L, 20L);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            chunkLeaseManager.tickCleanup();
+            lifecycle.sweepGhosts();
+        }, 40L, 20L);
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> rateLimiter.pruneIdleBuckets(), 6000L, 6000L);
 
         // Initialize already-loaded chunks after worlds finish booting
@@ -236,11 +245,14 @@ public final class APIBlockPlugin extends JavaPlugin {
                 cfg.getBoolean("recipes.enabled", true),
                 cfg.getBoolean("recipes.allow-mode-conversion", true)
         );
+        // Rebuild visuals from scratch so toggled options also apply to blocks that are already placed
+        visualManager.removeAllVisuals();
         visualManager.updateSettings(
                 cfg.getBoolean("visuals.use-display-entities", true),
                 cfg.getBoolean("visuals.show-floating-label", true),
                 cfg.getBoolean("visuals.particles", true)
         );
+        bootstrapLoadedBlocks();
         transportManager.reload(cfg);
     }
 
@@ -287,6 +299,9 @@ public final class APIBlockPlugin extends JavaPlugin {
         }
         if (recipeManager != null) {
             recipeManager.unregisterAll();
+        }
+        if (redstoneEngine != null) {
+            redstoneEngine.settlePulses();
         }
         if (repository != null) {
             repository.shutdown();

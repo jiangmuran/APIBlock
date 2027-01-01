@@ -135,7 +135,7 @@ APIBlock ships with **two transport modes** out of the box—either standalone o
 
 ### Mode A: Direct Port
 
-1. Download `APIBlock-1.0.0.jar` from [Releases](https://github.com/jiangmuran/APIBlock/releases), drop it into `plugins/`, and start the server.
+1. Download `APIBlock-1.0.1.jar` from [Releases](https://github.com/jiangmuran/APIBlock/releases), drop it into `plugins/`, and start the server.
 2. Update `transport.direct.public-url` in `plugins/APIBlock/config.yml` (e.g. `http://your-domain:8765`) and run `/apiblock reload`.
 
 ### Mode B: Cloudflare Worker Reverse Tunnel (No Public MC Ports)
@@ -186,7 +186,7 @@ Authenticate via `Authorization: Bearer <token>`, `X-API-Token: <token>`, or `?t
 # 1. Build single-file Web UI and embed into plugin & worker
 cd web && npm install && npm run build
 
-# 2. Build & test Spigot plugin (output: plugin/target/APIBlock-1.0.0.jar)
+# 2. Build & test Spigot plugin (output: plugin/target/APIBlock-1.0.1.jar)
 cd ../plugin && mvn clean package
 
 # 3. Typecheck Cloudflare Worker

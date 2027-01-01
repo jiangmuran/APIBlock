@@ -138,7 +138,7 @@ APIBlock 同时内置 **Cloudflare Worker 反向隧道模式（MC 服务器免�
 
 ### 方式 A：直连端口模式（开箱即用）
 
-1. 从 [Releases](https://github.com/jiangmuran/APIBlock/releases) 下载 `APIBlock-1.0.0.jar` 放入服务端 `plugins/` 目录并启动。
+1. 从 [Releases](https://github.com/jiangmuran/APIBlock/releases) 下载 `APIBlock-1.0.1.jar` 放入服务端 `plugins/` 目录并启动。
 2. 编辑 `plugins/APIBlock/config.yml`，将 `transport.direct.public-url` 改为你的公网地址（如 `http://play.example.com:8765`）。
 3. 执行 `/apiblock reload`，在游戏中合成并放置 APIBlock 即可点击链接使用。
 
@@ -202,7 +202,7 @@ transport:
 # 1. 构建单文件 Web UI 并自动嵌入 plugin 与 worker
 cd web && npm install && npm run build
 
-# 2. 编译打包 Spigot 插件（产物：plugin/target/APIBlock-1.0.0.jar）
+# 2. 编译打包 Spigot 插件（产物：plugin/target/APIBlock-1.0.1.jar）
 cd ../plugin && mvn clean package
 
 # 3. 校验或部署 Cloudflare Worker

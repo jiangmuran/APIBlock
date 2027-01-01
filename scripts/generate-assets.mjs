@@ -144,7 +144,7 @@ function buildHero(lang) {
   </g>
 
   <text x="420" y="146" fill="#f8fafc" font-family="${SANS}" font-size="56" font-weight="800" letter-spacing="-1">APIBlock</text>
-  <text x="682" y="144" fill="#38bdf8" font-family="${MONO}" font-size="18" font-weight="700">v1.0.0</text>
+  <text x="682" y="144" fill="#38bdf8" font-family="${MONO}" font-size="18" font-weight="700">v1.0.1</text>
   <text x="420" y="186" fill="#cbd5e1" font-family="${SANS}" font-size="19" font-weight="600">${esc(subtitle)}</text>
   <text x="420" y="216" fill="#94a3b8" font-family="${SANS}" font-size="13">${esc(desc)}</text>
 

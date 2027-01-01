@@ -10,7 +10,11 @@ import dev.apiblock.ratelimit.TpsTracker;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.Socket;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -21,6 +25,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -28,10 +33,21 @@ import java.util.logging.Logger;
  * the Minecraft server TO the Cloudflare Worker Durable Object (`/_mc/tunnel`).
  *
  * No inbound firewall ports are needed on the Minecraft server.
+ *
+ * <p>Connection upkeep does not rely on library callbacks: {@link #supervise()} runs every second
+ * and, whenever there is no healthy connection, either abandons the stuck attempt or starts a new
+ * one. A peer that accepts TCP but never finishes the handshake therefore costs one timeout
+ * instead of silently ending reconnection.
  */
 public final class WorkerTunnelClient implements EventHub.Listener {
 
     private static final int DISPATCH_THREADS = 16;
+    /** Budget for DNS + TCP + TLS + WebSocket upgrade together. */
+    private static final long DEFAULT_CONNECT_TIMEOUT_MS = 20_000L;
+    private static final long SUPERVISE_INTERVAL_MS = 1_000L;
+    /** After this many consecutive failures only every Nth one is logged. */
+    private static final int LOG_ALL_FAILURES_UP_TO = 5;
+    private static final int LOG_EVERY_NTH_FAILURE = 20;
 
     private final URI tunnelUri;
     private final String secret;
@@ -45,9 +61,14 @@ public final class WorkerTunnelClient implements EventHub.Listener {
     private final Logger logger;
 
     private final AtomicBoolean running = new AtomicBoolean(false);
-    private volatile boolean connected = false;
-    private volatile WebSocketClient activeClient;
-    private int currentBackoffSec;
+    private final long connectTimeoutMs;
+
+    private final Object stateLock = new Object();
+    /** The only connection whose callbacks count; written under {@link #stateLock}. */
+    private volatile Connection active;
+    private long nextAttemptNanos;   // guarded by stateLock
+    private int currentBackoffSec;   // guarded by stateLock
+    private int failedAttempts;      // guarded by stateLock
 
     private ScheduledExecutorService scheduler;
     private ExecutorService dispatchPool;
@@ -64,6 +85,24 @@ public final class WorkerTunnelClient implements EventHub.Listener {
             TpsTracker tpsTracker,
             Logger logger
     ) {
+        this(tunnelUrl, secret, initialReconnectSec, maxReconnectSec, router, eventHub, serverVersion,
+                pluginVersion, tpsTracker, logger, DEFAULT_CONNECT_TIMEOUT_MS);
+    }
+
+    WorkerTunnelClient(
+            String tunnelUrl,
+            String secret,
+            int initialReconnectSec,
+            int maxReconnectSec,
+            ApiRouter router,
+            EventHub eventHub,
+            ServerVersion serverVersion,
+            String pluginVersion,
+            TpsTracker tpsTracker,
+            Logger logger,
+            long connectTimeoutMs
+    ) {
+        this.connectTimeoutMs = connectTimeoutMs;
         this.tunnelUri = URI.create(tunnelUrl);
         this.secret = secret;
         this.initialReconnectSec = Math.max(1, initialReconnectSec);
@@ -78,7 +117,8 @@ public final class WorkerTunnelClient implements EventHub.Listener {
     }
 
     public boolean isConnected() {
-        return connected;
+        Connection c = active;
+        return c != null && c.opened && c.isOpen();
     }
 
     public void start() {
@@ -97,80 +137,178 @@ public final class WorkerTunnelClient implements EventHub.Listener {
         pool.allowCoreThreadTimeOut(true);
         dispatchPool = pool;
         eventHub.addGlobalListener(this);
-        scheduler.scheduleAtFixedRate(this::sendHeartbeat, 15, 15, TimeUnit.SECONDS);
-        scheduler.execute(this::connectNow);
+        nextAttemptNanos = System.nanoTime();
+        scheduler.scheduleWithFixedDelay(guarded(this::supervise), 0, SUPERVISE_INTERVAL_MS, TimeUnit.MILLISECONDS);
+        scheduler.scheduleAtFixedRate(guarded(this::sendHeartbeat), 15, 15, TimeUnit.SECONDS);
     }
 
     public void stop() {
         if (!running.compareAndSet(true, false)) return;
         eventHub.removeGlobalListener(this);
-        connected = false;
-        WebSocketClient client = activeClient;
-        activeClient = null;
-        if (client != null) {
-            try {
-                client.close();
-            } catch (Exception ignored) {
+        Connection c;
+        synchronized (stateLock) {
+            c = active;
+            active = null;
+        }
+        if (c != null) {
+            if (c.isOpen()) {
+                c.close();
+            } else {
+                c.abandon();
             }
         }
         if (scheduler != null) scheduler.shutdownNow();
         if (dispatchPool != null) dispatchPool.shutdownNow();
     }
 
-    private void connectNow() {
-        if (!running.get()) return;
+    /** A periodic task that throws is never run again, which would end reconnection for good. */
+    private Runnable guarded(Runnable task) {
+        return () -> {
+            try {
+                task.run();
+            } catch (Exception e) {
+                logger.log(Level.WARNING, "Cloudflare Worker tunnel maintenance failed", e);
+            }
+        };
+    }
+
+    private void supervise() {
+        Connection c = active;
+        if (c != null) {
+            String problem = c.findProblem();
+            if (problem != null) connectionEnded(c, problem);
+            return;
+        }
+
+        Connection next;
+        synchronized (stateLock) {
+            if (!running.get() || active != null || System.nanoTime() - nextAttemptNanos < 0) return;
+            next = new Connection();
+            active = next;
+        }
         try {
-            Map<String, String> headers = new HashMap<>();
-            headers.put("Authorization", "Bearer " + secret);
-
-            WebSocketClient client = new WebSocketClient(tunnelUri, headers) {
-                @Override
-                public void onOpen(ServerHandshake handshake) {
-                    connected = true;
-                    currentBackoffSec = initialReconnectSec;
-                    logger.info("Connected reverse tunnel to Cloudflare Worker: " + tunnelUri);
-                    sendHello();
-                }
-
-                @Override
-                public void onMessage(String message) {
-                    handleIncomingMessage(message);
-                }
-
-                @Override
-                public void onClose(int code, String reason, boolean remote) {
-                    boolean wasConnected = connected;
-                    connected = false;
-                    if (running.get()) {
-                        if (wasConnected) {
-                            logger.warning("Cloudflare Worker tunnel closed (" + code + ": " + reason + "). Reconnecting in " + currentBackoffSec + "s...");
-                        }
-                        scheduleReconnect();
-                    }
-                }
-
-                @Override
-                public void onError(Exception ex) {
-                    connected = false;
-                    if (running.get()) {
-                        logger.warning("Cloudflare Worker tunnel error: " + ex.getMessage());
-                    }
-                }
-            };
-            client.setConnectionLostTimeout(30);
-            activeClient = client;
-            client.connect();
-        } catch (Exception e) {
-            logger.warning("Failed to initiate Cloudflare Worker tunnel: " + e.getMessage());
-            scheduleReconnect();
+            next.connect();
+        } catch (RuntimeException e) {
+            connectionEnded(next, String.valueOf(e));
         }
     }
 
-    private void scheduleReconnect() {
-        if (!running.get() || scheduler == null || scheduler.isShutdown()) return;
-        int delay = currentBackoffSec;
-        currentBackoffSec = Math.min(maxReconnectSec, currentBackoffSec * 2);
-        scheduler.schedule(this::connectNow, delay, TimeUnit.SECONDS);
+    /** Retires {@code c} and books the next attempt. Later calls for the same connection do nothing. */
+    private void connectionEnded(Connection c, String reason) {
+        synchronized (stateLock) {
+            if (active != c) return;
+            active = null;
+            int delay = currentBackoffSec;
+            currentBackoffSec = Math.min(maxReconnectSec, currentBackoffSec * 2);
+            nextAttemptNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(delay);
+
+            if (c.opened) {
+                logger.warning("Cloudflare Worker tunnel closed (" + reason + "). Reconnecting in " + delay + "s...");
+            } else {
+                failedAttempts++;
+                if (failedAttempts <= LOG_ALL_FAILURES_UP_TO || failedAttempts % LOG_EVERY_NTH_FAILURE == 0) {
+                    logger.warning("Cloudflare Worker tunnel connect attempt " + failedAttempts + " failed ("
+                            + reason + "). Retrying in " + delay + "s...");
+                }
+            }
+        }
+        c.abandon();
+    }
+
+    /** One connection attempt and, if it succeeds, the tunnel it became. */
+    private final class Connection extends WebSocketClient {
+        private final long startedNanos = System.nanoTime();
+        private final Object socketLock = new Object();
+        private Socket rawSocket;  // guarded by socketLock
+        private boolean abandoned; // guarded by socketLock
+        private volatile boolean opened;
+        private volatile String lastError;
+        private long notOpenSinceNanos; // supervisor thread only; 0 = was open at the last check
+
+        Connection() {
+            super(tunnelUri);
+            addHeader("Authorization", "Bearer " + secret);
+            setConnectionLostTimeout(30);
+            // The resolver runs after the library created its plain socket and before it adds TLS, the
+            // only point where that socket is reachable. (A custom SocketFactory would disable TLS.)
+            setDnsResolver(uri -> {
+                captureRawSocket();
+                return InetAddress.getByName(uri.getHost());
+            });
+        }
+
+        private void captureRawSocket() throws UnknownHostException {
+            synchronized (socketLock) {
+                if (abandoned) throw new UnknownHostException("connection attempt abandoned");
+                rawSocket = getSocket();
+            }
+        }
+
+        /** @return why this connection must be given up, or null while it is healthy or still in time. */
+        String findProblem() {
+            long now = System.nanoTime();
+            if (!opened) {
+                return now - startedNanos > TimeUnit.MILLISECONDS.toNanos(connectTimeoutMs)
+                        ? "no handshake response within " + connectTimeoutMs / 1000 + "s" : null;
+            }
+            if (isOpen()) {
+                notOpenSinceNanos = 0;
+                return null;
+            }
+            if (notOpenSinceNanos == 0) {
+                notOpenSinceNanos = now;
+                return null;
+            }
+            return now - notOpenSinceNanos > TimeUnit.MILLISECONDS.toNanos(connectTimeoutMs)
+                    ? "connection never finished closing" : null;
+        }
+
+        /**
+         * Closes the plain TCP socket, which unblocks the library's threads at any stage. Closing the
+         * TLS socket instead may itself wait for the handshake that is stuck.
+         */
+        void abandon() {
+            synchronized (socketLock) {
+                abandoned = true;
+                if (rawSocket == null) return;
+                try {
+                    rawSocket.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+
+        @Override
+        public void onOpen(ServerHandshake handshake) {
+            synchronized (stateLock) {
+                if (active != this) {
+                    abandon();
+                    return;
+                }
+                opened = true;
+                currentBackoffSec = initialReconnectSec;
+                failedAttempts = 0;
+            }
+            logger.info("Connected reverse tunnel to Cloudflare Worker: " + tunnelUri);
+            sendHello();
+        }
+
+        @Override
+        public void onMessage(String message) {
+            if (active == this) handleIncomingMessage(message);
+        }
+
+        @Override
+        public void onClose(int code, String reason, boolean remote) {
+            String detail = reason == null || reason.isEmpty() ? lastError : reason;
+            connectionEnded(this, detail == null ? String.valueOf(code) : code + ": " + detail);
+        }
+
+        @Override
+        public void onError(Exception ex) {
+            // onClose (or the supervisor) follows and reports this.
+            lastError = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
+        }
     }
 
     private void sendHello() {
@@ -183,7 +321,7 @@ public final class WorkerTunnelClient implements EventHub.Listener {
     }
 
     private void sendHeartbeat() {
-        if (!connected) return;
+        if (!isConnected()) return;
         JsonObject ping = new JsonObject();
         ping.addProperty("type", "ping");
         ping.addProperty("ts", System.currentTimeMillis());
@@ -261,7 +399,7 @@ public final class WorkerTunnelClient implements EventHub.Listener {
 
     @Override
     public void onBlockEvent(String eventType, String blockId, String jsonPayload) {
-        if (!connected) return;
+        if (!isConnected()) return;
         try {
             JsonObject ev = new JsonObject();
             ev.addProperty("type", "event");
@@ -274,7 +412,7 @@ public final class WorkerTunnelClient implements EventHub.Listener {
     }
 
     private void sendJson(JsonObject obj) {
-        WebSocketClient client = activeClient;
+        WebSocketClient client = active;
         if (client != null && client.isOpen()) {
             try {
                 client.send(obj.toString());
